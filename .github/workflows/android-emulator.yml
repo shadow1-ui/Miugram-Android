@@ -102,9 +102,8 @@ jobs:
           # and capture only the public login screen; never capture user sessions.
           "$adb" shell am force-stop "$package"
           printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Miugram</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/mainconfig.xml"
-          "$adb" push "$RUNNER_TEMP/mainconfig.xml" /data/local/tmp/miugram-mainconfig.xml >/dev/null
-          "$adb" shell run-as "$package" sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/miugram-mainconfig.xml > shared_prefs/mainconfig.xml'
-          "$adb" shell rm /data/local/tmp/miugram-mainconfig.xml
+          "$adb" shell run-as "$package" mkdir -p shared_prefs
+          "$adb" shell run-as "$package" tee shared_prefs/mainconfig.xml < "$RUNNER_TEMP/mainconfig.xml" >/dev/null
           "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
           sleep 15
           pid=$("$adb" shell pidof "$package" | tr -d '\r')
