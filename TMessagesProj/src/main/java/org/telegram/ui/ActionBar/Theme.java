@@ -1676,7 +1676,7 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || "Miugram".equals(name)) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
                 isDark = LIGHT;
@@ -4097,6 +4097,19 @@ public class Theme {
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
+
+        // Miugram is an additional native theme; existing Telegram themes remain available.
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Miugram";
+        themeInfo.assetName = "miugram.attheme";
+        themeInfo.previewBackgroundColor = 0xff18171d;
+        themeInfo.previewInColor = 0xff302e35;
+        themeInfo.previewOutColor = 0xff57404d;
+        themeInfo.sortIndex = 0;
+        themeInfo.setAccentColorOptions(new int[] { 0xffd7a8b6 });
+        sortAccents(themeInfo);
+        themes.add(themeInfo);
+        themesDict.put("Miugram", themeInfo);
 
         String themesString = themeConfig.getString("themes2", null);
 

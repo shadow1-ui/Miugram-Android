@@ -87,4 +87,24 @@ jobs:
           if "$adb" logcat -d --pid="$pid" -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then
             echo 'Fatal exception during startup' >&2; exit 1
           fi
-          echo 'Fresh-emulator startup passed. Login, messaging, UI and release are not verified.'
+          # This is a fresh, logged-out emulator. Select the experimental theme
+          # and capture only the public login screen; never capture user sessions.
+          "$adb" shell am force-stop "$package"
+          printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Miugram</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/mainconfig.xml"
+          "$adb" push "$RUNNER_TEMP/mainconfig.xml" /data/local/tmp/miugram-mainconfig.xml >/dev/null
+          "$adb" shell run-as "$package" sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/miugram-mainconfig.xml > shared_prefs/mainconfig.xml'
+          "$adb" shell rm /data/local/tmp/miugram-mainconfig.xml
+          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
+          sleep 15
+          pid=$("$adb" shell pidof "$package" | tr -d '\r')
+          test -n "$pid" || { echo 'Application did not remain running with Miugram theme' >&2; exit 1; }
+          "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-login-preview.png"
+          test -s "$RUNNER_TEMP/miugram-login-preview.png"
+          echo 'Fresh-emulator startup passed. Login, messaging, remaining UI and release are not verified.'
+      - name: Upload logged-out login preview only
+        uses: actions/upload-artifact@v4
+        with:
+          name: miugram-android-login-preview-not-a-release
+          path: ${{ runner.temp }}/miugram-login-preview.png
+          if-no-files-found: error
+          retention-days: 3
