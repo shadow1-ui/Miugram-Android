@@ -65,6 +65,13 @@ for lang in ('values', 'values-ru'):
     xml = ET.parse(lib / lang / 'strings.xml').getroot()
     for key in ('MiugramIconPlane','MiugramIconSleep','MiugramIconEars','MiugramIconEnvelope'):
         assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
+for name in ('msg_search','msg_calls','msg_settings','msg_info','msg_gallery','msg_link2','msg_pin'):
+    path = lib / 'drawable' / f'{name}.xml'
+    vector = ET.parse(path).getroot()
+    ns = '{http://schemas.android.com/apk/res/android}'
+    assert vector.tag == 'vector' and vector.get(ns + 'width') == '24dp' and vector.get(ns + 'height') == '24dp', path
+    assert vector.findall('path'), path
+    assert not list(lib.glob(f'drawable-*/{name}.webp')), name
 for path in lib.glob('values*/strings.xml'):
     xml = ET.parse(path).getroot()
     for entry in xml.findall("string[@name='AppName']"):
