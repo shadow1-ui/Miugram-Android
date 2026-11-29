@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
+    <string name="AppName">Miugram</string>
     <string name="AppNameBeta">Telegram Beta</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
@@ -269,4 +269,8 @@
     <string name="MiugramUnofficial">Miugram — неофициальный клиент Telegram.</string>
     <string name="MiugramAccountId">ID аккаунта</string>
     <string name="MiugramCurrentDc">Текущий DC подключения</string>
+    <string name="MiugramIconPlane">Котик и самолёт</string>
+    <string name="MiugramIconSleep">Спящий котик</string>
+    <string name="MiugramIconEars">Кошачьи ушки</string>
+    <string name="MiugramIconEnvelope">Котик в конверте</string>
 </resources>

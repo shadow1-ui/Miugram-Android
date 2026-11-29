@@ -40,4 +40,33 @@ for foreground, background in (
     a, b = luminance(colors[foreground]), luminance(colors[background])
     ratio = (max(a, b) + .05) / (min(a, b) + .05)
     assert ratio >= 4.5, (foreground, background, ratio)
-print('Reference images, XML, and basic theme contrast: OK (this is not a build).')
+# Verify all four adaptive layers and both APK variants' legacy sizes.
+lib = root / 'TMessagesProj/src/main/res'
+standalone = root / 'TMessagesProj_AppStandalone/src/main/res'
+icons = (('plane', 'ic_launcher'), ('sleep', 'icon_6_launcher'),
+         ('ears', 'icon_4_launcher'), ('envelope', 'icon_3_launcher'))
+for density, layer_size, legacy_size in (('mdpi',108,48),('hdpi',162,72),
+                                        ('xhdpi',216,96),('xxhdpi',324,144),('xxxhdpi',432,192)):
+    for name, alias in icons:
+        expected = [(lib / f'mipmap-{density}' / f'miugram_{name}_foreground.png', layer_size),
+                    (lib / f'mipmap-{density}' / f'{alias}.png', legacy_size),
+                    (lib / f'mipmap-{density}' / f'{alias}_round.png', legacy_size),
+                    (standalone / f'mipmap-{density}' / f'{alias}_sa.png', legacy_size)]
+        for path, dimension in expected:
+            with path.open('rb') as f: header = f.read(24)
+            assert header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', header[16:24]) == (dimension, dimension), path
+for name, alias in icons:
+    for base, suffix in ((lib,''), (lib,'_round'), (standalone,'_sa')):
+        path = base / 'mipmap-anydpi-v26' / f'{alias}{suffix}.xml'
+        xml = ET.parse(path).getroot()
+        assert xml.tag == 'adaptive-icon', path
+        assert f'@mipmap/miugram_{name}_foreground' in path.read_text(), path
+for lang in ('values', 'values-ru'):
+    xml = ET.parse(lib / lang / 'strings.xml').getroot()
+    for key in ('MiugramIconPlane','MiugramIconSleep','MiugramIconEars','MiugramIconEnvelope'):
+        assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
+for path in lib.glob('values*/strings.xml'):
+    xml = ET.parse(path).getroot()
+    for entry in xml.findall("string[@name='AppName']"):
+        assert entry.text == 'Miugram', path
+print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')

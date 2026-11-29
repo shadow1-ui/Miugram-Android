@@ -11,6 +11,9 @@ public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
+                if (icon == LauncherIcon.TURBO || icon == LauncherIcon.NOX) {
+                    setIcon(LauncherIcon.DEFAULT);
+                }
                 return;
             }
         }
@@ -34,10 +37,11 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
+        DEFAULT("DefaultIcon", R.drawable.miugram_plane_background, R.mipmap.miugram_plane_foreground, R.string.MiugramIconPlane),
+        VINTAGE("VintageIcon", R.drawable.miugram_sleep_background, R.mipmap.miugram_sleep_foreground, R.string.MiugramIconSleep),
+        AQUA("AquaIcon", R.drawable.miugram_ears_background, R.mipmap.miugram_ears_foreground, R.string.MiugramIconEars),
+        PREMIUM("PremiumIcon", R.drawable.miugram_envelope_background, R.mipmap.miugram_envelope_foreground, R.string.MiugramIconEnvelope),
+        // Old aliases are retained solely so switching disables them after upgrades.
         TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
         NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
 
