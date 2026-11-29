@@ -11679,4 +11679,10 @@
     <string name="FpnvConsentSimSlot">SIM Slot</string>
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
+    <string name="MiugramSettings">Miugram</string>
+    <string name="MiugramAccountInfoSubtitle">Account information · early development</string>
+    <string name="MiugramUnavailable">Unavailable</string>
+    <string name="MiugramUnofficial">Miugram is an unofficial Telegram client.</string>
+    <string name="MiugramAccountId">Account ID</string>
+    <string name="MiugramCurrentDc">Current connection DC</string>
 </resources>

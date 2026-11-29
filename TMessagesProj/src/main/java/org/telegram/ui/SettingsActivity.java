@@ -795,6 +795,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(10001, 0xFFB98591, 0xFF805C69, R.drawable.settings_features, getString(R.string.MiugramSettings), getString(R.string.MiugramAccountInfoSubtitle)));
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -917,6 +918,24 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+            case 10001: {
+                if (getParentActivity() == null) break;
+                final long accountId = getUserConfig().getClientUserId();
+                final int dc = getConnectionsManager().getCurrentDatacenterId();
+                final String unavailable = getString(R.string.MiugramUnavailable);
+                final String accountValue = accountId > 0 ? Long.toString(accountId) : unavailable;
+                // INT_MAX is the native sentinel when the current DC is unavailable.
+                final String dcValue = accountId > 0 && dc > 0 && dc != Integer.MAX_VALUE
+                        ? "DC" + dc : unavailable;
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourceProvider);
+                builder.setTitle(getString(R.string.MiugramSettings));
+                builder.setMessage(getString(R.string.MiugramUnofficial) + "\n\n"
+                        + getString(R.string.MiugramAccountId) + ": " + accountValue + "\n"
+                        + getString(R.string.MiugramCurrentDc) + ": " + dcValue);
+                builder.setPositiveButton(getString(R.string.OK), null);
+                showDialog(builder.create());
+                break;
+            }
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;

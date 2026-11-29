@@ -263,4 +263,10 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="MiugramSettings">Miugram</string>
+    <string name="MiugramAccountInfoSubtitle">Данные аккаунта · ранняя разработка</string>
+    <string name="MiugramUnavailable">Недоступно</string>
+    <string name="MiugramUnofficial">Miugram — неофициальный клиент Telegram.</string>
+    <string name="MiugramAccountId">ID аккаунта</string>
+    <string name="MiugramCurrentDc">Текущий DC подключения</string>
 </resources>
