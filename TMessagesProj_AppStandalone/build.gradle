@@ -1,6 +1,16 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
+// Never install a fork using the official Telegram application identity.
+def miugramApplicationId = System.getenv('MIUGRAM_ANDROID_APPLICATION_ID') ?: ''
+if (!(miugramApplicationId ==~ /[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/) || miugramApplicationId.startsWith('org.telegram.')) {
+    throw new GradleException('Set MIUGRAM_ANDROID_APPLICATION_ID to an independent Android package name')
+}
+def miugramStorePath = System.getenv('MIUGRAM_ANDROID_KEYSTORE_PATH')
+def miugramStorePassword = System.getenv('MIUGRAM_ANDROID_KEYSTORE_PASSWORD')
+def miugramKeyAlias = System.getenv('MIUGRAM_ANDROID_KEY_ALIAS')
+def miugramKeyPassword = System.getenv('MIUGRAM_ANDROID_KEY_PASSWORD') ?: miugramStorePassword
+
 repositories {
     mavenCentral()
     google()
@@ -27,7 +37,7 @@ android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.applicationId = miugramApplicationId
 
 
     lintOptions {
@@ -49,18 +59,14 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
-        }
-
+        // The Android Gradle plugin generates its own local debug key.
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (miugramStorePath) {
+                storeFile file(miugramStorePath)
+            }
+            storePassword miugramStorePassword
+            keyAlias miugramKeyAlias
+            keyPassword miugramKeyPassword
         }
     }
 
@@ -164,3 +170,12 @@ android {
 }
 
 apply plugin: 'com.google.gms.google-services'
+
+// A distributable standalone build must never silently use a public test key.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.project == project && it.name.toLowerCase(Locale.ROOT).contains('standalone') }) {
+        if (!miugramStorePath || !file(miugramStorePath).isFile() || !miugramStorePassword || !miugramKeyAlias || !miugramKeyPassword) {
+            throw new GradleException('Standalone builds require a private signing key and credentials')
+        }
+    }
+}

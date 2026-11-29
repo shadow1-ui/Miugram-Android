@@ -17,7 +17,7 @@ permissions:
   contents: read
 concurrency:
   group: miugram-android-emulator-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build-and-smoke:
     runs-on: ubuntu-24.04
@@ -45,15 +45,25 @@ jobs:
         env:
           MIUGRAM_TELEGRAM_API_ID: ${{ secrets.MIUGRAM_TELEGRAM_API_ID }}
           MIUGRAM_TELEGRAM_API_HASH: ${{ secrets.MIUGRAM_TELEGRAM_API_HASH }}
+          MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
+          MIUGRAM_ANDROID_FIREBASE_CONFIG_B64: ${{ secrets.MIUGRAM_ANDROID_FIREBASE_CONFIG_B64 }}
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$MIUGRAM_TELEGRAM_API_ID" && test -n "$MIUGRAM_TELEGRAM_API_HASH"
+          for name in MIUGRAM_TELEGRAM_API_ID MIUGRAM_TELEGRAM_API_HASH MIUGRAM_ANDROID_APPLICATION_ID MIUGRAM_ANDROID_FIREBASE_CONFIG_B64; do
+            test -n "${!name:-}" || { echo "Missing configuration: $name" >&2; exit 1; }
+          done
+          umask 077
+          trap 'rm -f TMessagesProj_AppStandalone/google-services.json' EXIT
+          printf '%s' "$MIUGRAM_ANDROID_FIREBASE_CONFIG_B64" | base64 --decode > TMessagesProj_AppStandalone/google-services.json
+          python3 -c 'import json,os; d=json.load(open("TMessagesProj_AppStandalone/google-services.json")); p=os.environ["MIUGRAM_ANDROID_APPLICATION_ID"]+".web"; assert d.get("project_info",{}).get("project_id") not in (None,"", "tmessages2"); assert any(x.get("client_info",{}).get("android_client_info",{}).get("package_name")==p for x in d.get("client", []))'
           chmod +x gradlew
           ./gradlew --no-daemon --max-workers=2 \
             '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
             :TMessagesProj_AppStandalone:assembleAfatDebug --stacktrace
       - name: Launch on a fresh emulator
+        env:
+          MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -78,6 +88,7 @@ jobs:
           apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
           test -f "$apk"
           package=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")
+          test "$package" = "$MIUGRAM_ANDROID_APPLICATION_ID.web"
           "$adb" install -r "$apk"
           "$adb" logcat -c
           "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
