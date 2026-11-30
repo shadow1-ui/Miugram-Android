@@ -113,6 +113,8 @@ jobs:
           if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/visual-resources-test.log"; then exit 1; fi
           "$adb" exec-out run-as "$package" cat cache/miugram-settings-preview.png > "$RUNNER_TEMP/miugram-settings-preview.png"
           test -s "$RUNNER_TEMP/miugram-settings-preview.png"
+          "$adb" exec-out run-as "$package" cat cache/miugram-chat-preview.png > "$RUNNER_TEMP/miugram-chat-preview.png"
+          test -s "$RUNNER_TEMP/miugram-chat-preview.png"
           # Simulate an existing explicit choice with no Miugram migration marker.
           "$adb" shell am force-stop "$package"
           printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Blue</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/old-theme.xml"
@@ -132,5 +134,6 @@ jobs:
           path: |
             ${{ runner.temp }}/miugram-login-preview.png
             ${{ runner.temp }}/miugram-settings-preview.png
+            ${{ runner.temp }}/miugram-chat-preview.png
           if-no-files-found: warn
           retention-days: 3

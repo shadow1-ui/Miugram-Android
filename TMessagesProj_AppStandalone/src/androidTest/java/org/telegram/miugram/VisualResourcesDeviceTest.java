@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.widget.LinearLayout;
 import java.io.File;
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.SettingsActivity;
+import org.telegram.ui.Cells.ThemePreviewMessagesCell;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
@@ -57,6 +59,32 @@ public class VisualResourcesDeviceTest {
                 image.recycle();
             } catch (Exception e) {
                 throw new AssertionError("Could not render synthetic settings preview", e);
+            }
+        });
+    }
+
+    @Test public void renderSyntheticChatPreview() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                Theme.createChatResources(context, false);
+                ThemePreviewMessagesCell preview = new ThemePreviewMessagesCell(context, null, 0);
+                preview.customAnimation = true;
+                preview.setOverrideBackground(new ColorDrawable(Theme.getColor(Theme.key_chat_wallpaper)));
+                int width = AndroidUtilities.dp(360);
+                preview.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(380), View.MeasureSpec.AT_MOST));
+                int height = preview.getMeasuredHeight();
+                assertTrue("Preview must contain both synthetic messages", height >= AndroidUtilities.dp(90));
+                preview.layout(0, 0, width, height);
+                Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                preview.draw(new Canvas(image));
+                try (FileOutputStream stream = new FileOutputStream(new File(context.getCacheDir(), "miugram-chat-preview.png"))) {
+                    assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, stream));
+                }
+                image.recycle();
+            } catch (Exception e) {
+                throw new AssertionError("Could not render synthetic chat preview", e);
             }
         });
     }
