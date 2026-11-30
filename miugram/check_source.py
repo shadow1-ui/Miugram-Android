@@ -31,9 +31,19 @@ def luminance(color):
     components = [((color >> shift) & 255) / 255 for shift in (16, 8, 0)]
     components = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in components]
     return .2126 * components[0] + .7152 * components[1] + .0722 * components[2]
+def composite(foreground, background):
+    # Contrast must be checked against the visible composite, not an RGB value
+    # that silently ignores alpha (for example, translucent white hints).
+    assert background >> 24 == 255
+    alpha = ((foreground >> 24) & 255) / 255
+    channels = [round(alpha * ((foreground >> shift) & 255) +
+                      (1 - alpha) * ((background >> shift) & 255)) for shift in (16, 8, 0)]
+    return 0xff000000 | (channels[0] << 16) | (channels[1] << 8) | channels[2]
 for foreground, background in (
     ('windowBackgroundWhiteBlackText', 'windowBackgroundWhite'),
     ('chat_messageTextIn', 'chat_inBubble'), ('chat_messageTextOut', 'chat_outBubble'),
+    ('chat_messagePanelText', 'chat_messagePanelBackground'),
+    ('chat_messagePanelHint', 'chat_messagePanelBackground'),
     ('chat_inTimeText', 'chat_inBubble'), ('chat_outTimeText', 'chat_outBubble'),
     ('chats_name', 'windowBackgroundWhite'), ('chats_message', 'windowBackgroundWhite'),
     ('chats_date', 'windowBackgroundWhite'),
@@ -56,7 +66,7 @@ for foreground, background in (
     ('dialogTextGray4', 'dialogBackground'),
     ('dialogTextHint', 'dialogBackground'),
 ):
-    a, b = luminance(colors[foreground]), luminance(colors[background])
+    a, b = luminance(composite(colors[foreground], colors[background])), luminance(colors[background])
     ratio = (max(a, b) + .05) / (min(a, b) + .05)
     assert ratio >= 4.5, (foreground, background, ratio)
 with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
