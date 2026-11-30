@@ -260,6 +260,7 @@ jobs:
           fi
           # Navigate to the empty login form only. No number or credentials are entered.
           "$adb" shell pm clear "$package" >/dev/null
+          "$adb" logcat -c
           if "$adb" shell am instrument -w -e class org.telegram.miugram.LoginScreenDeviceTest \
               "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/login-screen-test.log" && \
               grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/login-screen-test.log" && \
@@ -275,6 +276,8 @@ jobs:
             reason=$(grep -oE 'Start Messaging must be visible|The login form must present an editable field|The permission rationale must be actionable|Permission rationale is still visible|System permission dialog is still visible|Phone state permission must remain denied|Phone number permission must remain denied|Login field remains visible after the dialog|Active window must be accessible|The login form must be the active window|The phone-number field must be visible|Phone-number field must be empty before saving a screenshot|Login screenshot' "$RUNNER_TEMP/login-screen-test.log" | head -1 || true)
             if [[ -n "$reason" ]]; then echo "::warning::Login test failed at: $reason"; fi
           fi
+          # This tag contains only fixed stage names and counts, never text or field values.
+          "$adb" logcat -d -v brief -s 'MiugramLoginTest:I' '*:S' > "$RUNNER_TEMP/login-diagnostics.log" || true
           echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
       - name: Upload logged-out and synthetic previews only
         if: always()
@@ -285,6 +288,7 @@ jobs:
             ${{ runner.temp }}/miugram-login-preview.png
             ${{ runner.temp }}/miugram-empty-login.png
             ${{ runner.temp }}/login-screen-test.log
+            ${{ runner.temp }}/login-diagnostics.log
             ${{ runner.temp }}/miugram-settings-preview.png
             ${{ runner.temp }}/miugram-chat-preview.png
             ${{ runner.temp }}/chat-preview-test.log
