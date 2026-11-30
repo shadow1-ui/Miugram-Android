@@ -94,6 +94,12 @@ for name in ('input_mic', 'input_mic_pressed', 'input_video', 'input_video_press
         path = root / 'TMessagesProj/src/main/res' / ('drawable-' + density) / (name + '.webp')
         header = path.read_bytes()[:12]
         assert header[:4] == b'RIFF' and header[8:12] == b'WEBP', path
+# Separate speedometer assets preserve upstream files and all supported densities.
+for name in ('intro_fast_arrow', 'intro_fast_body', 'intro_fast_spiral'):
+    for density in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi'):
+        path = root / 'TMessagesProj/src/main/res' / ('drawable-' + density) / ('miugram_' + name + '.webp')
+        header = path.read_bytes()[:12]
+        assert header[:4] == b'RIFF' and header[8:12] == b'WEBP', path
 with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
     intro_header = f.read(24)
 assert intro_header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', intro_header[16:24]) == (512, 512)

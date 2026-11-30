@@ -784,9 +784,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             // The mask is texture 23 too; allocate every slot before binding.
             GLES20.glGenTextures(textures.length, textures, 0);
             loadTexture(R.drawable.intro_fast_arrow_shadow, 0);
-            loadTexture(R.drawable.intro_fast_arrow, 1);
-            loadTexture(R.drawable.intro_fast_body, 2);
-            loadTexture(R.drawable.intro_fast_spiral, 3);
+            loadTexture(R.drawable.miugram_intro_fast_arrow, 1);
+            loadTexture(R.drawable.miugram_intro_fast_body, 2);
+            loadTexture(R.drawable.miugram_intro_fast_spiral, 3);
             loadTexture(R.drawable.intro_ic_bubble_dot, 4);
             loadTexture(R.drawable.intro_ic_bubble, 5);
             loadTexture(R.drawable.intro_ic_cam_lens, 6);
