@@ -19,6 +19,7 @@ import androidx.viewpager.widget.ViewPager;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -92,13 +93,21 @@ public class IntroPagerDeviceTest {
         }
         inst.runOnMainSync(() -> pager.setCurrentItem(0, false));
         SystemClock.sleep(500);
+        AtomicInteger touchCount = new AtomicInteger();
+        AtomicInteger downCount = new AtomicInteger();
+        inst.runOnMainSync(() -> pager.setOnTouchListener((view, event) -> {
+            touchCount.incrementAndGet();
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) downCount.incrementAndGet();
+            return false; // Observe only; native ViewPager handles the gesture.
+        }));
         int[] location = new int[2];
         inst.runOnMainSync(() -> pager.getLocationOnScreen(location));
         int x1 = location[0] + pager.getWidth() * 3 / 4;
         int x2 = location[0] + pager.getWidth() / 4;
         int y = location[1] + pager.getHeight() * 3 / 5;
         gesture(inst, x1, x2, y);
-        assertEquals("A real left swipe should advance one page", 1, pager.getCurrentItem());
+        assertEquals("A real left swipe should advance one page; pager observed "
+                + touchCount.get() + " events and " + downCount.get() + " downs", 1, pager.getCurrentItem());
         gesture(inst, x2, x1, y);
         assertEquals("A real right swipe should return to the first page", 0, pager.getCurrentItem());
     }
