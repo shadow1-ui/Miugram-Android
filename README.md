@@ -1,3 +1,11 @@
+# Miugram — unofficial Telegram client (work in progress)
+
+This repository is a Miugram fork of the open-source Telegram client, not an official Telegram application. Miugram is under development and is not a finished release. See [MIUGRAM.md](MIUGRAM.md) for the project status and Miugram-specific build information.
+
+The original upstream README is preserved below for attribution and reference. Its official Telegram branding, downloads and build instructions describe the upstream project, not a Miugram release.
+
+---
+
 ## Telegram messenger for Android
 
 [Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
