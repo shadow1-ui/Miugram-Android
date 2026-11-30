@@ -547,3 +547,8 @@ chat_msgIvButtonDefaultInlineInText=#ff298acf
 chat_msgIvButtonDefaultInlineIn=#19298acf
 chat_msgIvButtonDefaultInlineInPressed=#28298acf
 wallet_out_commentBorder=-11971487
+
+featuredStickers_addButton=#D8ABB7
+featuredStickers_addButton2=#C797A6
+featuredStickers_addButtonPressed=#9E7181
+featuredStickers_buttonText=#201A20

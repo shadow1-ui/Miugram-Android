@@ -13,10 +13,15 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
+import org.telegram.ui.ActionBar.Theme;
 
 /** Runs on an empty emulator only; it does not test messaging or login. */
 @RunWith(AndroidJUnit4.class)
 public class VisualResourcesDeviceTest {
+    @Test public void freshInstallStartsWithMiugramTheme() {
+        assertEquals("Miugram", Theme.getCurrentTheme().getKey());
+    }
+
     @Test public void interfaceVectorsLoadAndTint() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin"};

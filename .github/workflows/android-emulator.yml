@@ -98,18 +98,12 @@ jobs:
           if "$adb" logcat -d --pid="$pid" -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then
             echo 'Fatal exception during startup' >&2; exit 1
           fi
-          # This is a fresh, logged-out emulator. Select the experimental theme
-          # and capture only the public login screen; never capture user sessions.
-          "$adb" shell am force-stop "$package"
-          printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Miugram</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/mainconfig.xml"
-          "$adb" shell run-as "$package" mkdir -p shared_prefs
-          "$adb" shell run-as "$package" tee shared_prefs/mainconfig.xml < "$RUNNER_TEMP/mainconfig.xml" >/dev/null
-          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
-          sleep 15
-          pid=$("$adb" shell pidof "$package" | tr -d '\r')
-          test -n "$pid" || { echo 'Application did not remain running with Miugram theme' >&2; exit 1; }
+          # Capture the actual fresh-install screen without seeding preferences.
           "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-login-preview.png"
           test -s "$RUNNER_TEMP/miugram-login-preview.png"
+          "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
+          "$adb" shell cat /sdcard/miugram-window.xml | grep -q 'Miugram'
+          "$adb" shell rm /sdcard/miugram-window.xml
           test_apk=$(find TMessagesProj_AppStandalone/build/outputs/apk/androidTest/afat/debug -name '*.apk' -print -quit)
           test -n "$test_apk"
           "$adb" install -r "$test_apk"

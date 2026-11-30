@@ -4212,6 +4212,8 @@
     <string name="ViewChannelStats">View Channel Stats</string>
     <string name="ViewMessageStatistic">Message Statistic</string>
     <string name="ViewMessage">Open Message</string>
+    <string name="MiugramIntroTitle">Miugram</string>
+    <string name="MiugramIntroDescription">An unofficial Telegram client, made with care.</string>
     <!--Intro view-->
     <string name="Page1Title">Telegram</string>
     <string name="Page2Title">Fast</string>

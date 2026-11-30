@@ -14,7 +14,8 @@ for lang in ('values', 'values-ru'):
     path = root / 'TMessagesProj/src/main/res' / lang / 'strings.xml'
     xml = ET.parse(path).getroot()
     for key in ('MiugramSettings', 'MiugramAccountInfoSubtitle', 'MiugramUnavailable',
-                'MiugramUnofficial', 'MiugramAccountId', 'MiugramCurrentDc'):
+                'MiugramUnofficial', 'MiugramAccountId', 'MiugramCurrentDc',
+                'MiugramIntroTitle', 'MiugramIntroDescription'):
         assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
 # Parse the native theme and verify key text/background contrast pairs.
 theme = root / 'TMessagesProj/src/main/assets/miugram.attheme'
@@ -36,10 +37,15 @@ for foreground, background in (
     ('chat_inTimeText', 'chat_inBubble'), ('chat_outTimeText', 'chat_outBubble'),
     ('chats_name', 'windowBackgroundWhite'), ('chats_message', 'windowBackgroundWhite'),
     ('chats_date', 'windowBackgroundWhite'),
+    ('featuredStickers_buttonText', 'featuredStickers_addButton'),
+    ('featuredStickers_buttonText', 'featuredStickers_addButton2'),
 ):
     a, b = luminance(colors[foreground]), luminance(colors[background])
     ratio = (max(a, b) + .05) / (min(a, b) + .05)
     assert ratio >= 4.5, (foreground, background, ratio)
+with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
+    intro_header = f.read(24)
+assert intro_header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', intro_header[16:24]) == (512, 512)
 # Verify all four adaptive layers and both APK variants' legacy sizes.
 lib = root / 'TMessagesProj/src/main/res'
 standalone = root / 'TMessagesProj_AppStandalone/src/main/res'

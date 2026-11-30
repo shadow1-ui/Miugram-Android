@@ -4158,6 +4158,20 @@ public class Theme {
 
         ThemeInfo applyingTheme = null;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        // Set the branded theme only on a genuinely new, logged-out install.
+        // Persist a marker so subsequent theme choices are never overwritten.
+        if (!preferences.getBoolean("miugramThemeInitialized", false)) {
+            boolean freshInstall = !preferences.contains("theme")
+                    && !preferences.contains("nighttheme")
+                    && !preferences.contains("selectedAutoNightType")
+                    && !preferences.contains("intro_crashed_time")
+                    && !UserConfig.getInstance(0).isClientActivated();
+            SharedPreferences.Editor editor = preferences.edit().putBoolean("miugramThemeInitialized", true);
+            if (freshInstall) {
+                editor.putString("theme", "Miugram").putInt("selectedAutoNightType", AUTO_NIGHT_TYPE_NONE);
+            }
+            editor.apply();
+        }
         try {
             final ThemeInfo themeDarkBlue = themesDict.get("Dark Blue");
 
