@@ -136,6 +136,21 @@ public class LoginScreenDeviceTest {
         String active = root == null ? "none" : root.getPackageName() != null
                 && context.getPackageName().contentEquals(root.getPackageName()) ? "app" : "other";
         Log.i("MiugramLoginTest", stageName + " active=" + active);
+        if (root != null && "other".equals(active)) {
+            String packageName = String.valueOf(root.getPackageName());
+            String category = "other";
+            for (String known : new String[]{"android", "com.android.permissioncontroller",
+                    "com.google.android.permissioncontroller", "com.google.android.gms",
+                    "com.android.systemui", "com.android.settings", "com.google.android.inputmethod.latin"}) {
+                if (known.equals(packageName)) { category = known; break; }
+            }
+            Log.i("MiugramLoginTest", "activeSystem=" + category);
+            // Only framework-owned resource names, never labels, descriptions or values.
+            if (!"other".equals(category)) logSystemNodeIds(root, 0);
+            for (String label : new String[]{"Don't allow", "Deny", "Not now", "Cancel", "No thanks"}) {
+                Log.i("MiugramLoginTest", "knownButton=" + label + " present=" + hasText(inst, label));
+            }
+        }
         inst.runOnMainSync(() -> {
             for (Stage stage : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED}) {
                 for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)) {
@@ -146,6 +161,15 @@ public class LoginScreenDeviceTest {
                 }
             }
         });
+    }
+
+    private static void logSystemNodeIds(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 12) return;
+        String id = node.getViewIdResourceName();
+        if (id != null && id.matches("(?:android|com\\.android\\.permissioncontroller|com\\.google\\.android\\.permissioncontroller|com\\.google\\.android\\.gms|com\\.android\\.systemui|com\\.android\\.settings):id/[A-Za-z0-9_]{1,80}")) {
+            Log.i("MiugramLoginTest", "systemResource=" + id);
+        }
+        for (int i = 0; i < node.getChildCount() && i < 30; i++) logSystemNodeIds(node.getChild(i), depth + 1);
     }
 
     @Test public void welcomeOpensEmptyLoginScreen() throws Exception {
