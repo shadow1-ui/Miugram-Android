@@ -1,7 +1,7 @@
 name: Android compile and emulator smoke test (not a release)
 on:
   push:
-    branches: ["miugram/bootstrap"]
+    branches: ["miugram/bootstrap", "miugram/design-work"]
     paths:
       - 'TMessagesProj/**'
       - 'TMessagesProj_AppStandalone/**'
@@ -270,6 +270,10 @@ jobs:
           else
             rm -f "$RUNNER_TEMP/miugram-empty-login.png"
             echo '::warning::Empty login form navigation is unverified; see the test log.'
+            # Only publish predefined assertion labels, never arbitrary log text.
+            # This makes the failing stage visible without exposing entered data.
+            reason=$(grep -oE 'Start Messaging must be visible|The login form must present an editable field|The permission rationale must be actionable|Permission rationale is still visible|System permission dialog is still visible|Login field remains visible after the dialog|Active window must be accessible|The login form must be the active window|The phone-number field must be visible|Phone-number field must be empty before saving a screenshot|Login screenshot' "$RUNNER_TEMP/login-screen-test.log" | head -1 || true)
+            if [[ -n "$reason" ]]; then echo "::warning::Login test failed at: $reason"; fi
           fi
           echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
       - name: Upload logged-out and synthetic previews only
