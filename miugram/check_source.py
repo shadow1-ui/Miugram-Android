@@ -39,6 +39,18 @@ for foreground, background in (
     ('chats_date', 'windowBackgroundWhite'),
     ('featuredStickers_buttonText', 'featuredStickers_addButton'),
     ('featuredStickers_buttonText', 'featuredStickers_addButton2'),
+    ('chat_inAudioPerfomerText', 'chat_inBubble'),
+    ('chat_inContactPhoneText', 'chat_inBubble'),
+    ('chat_inFileInfoText', 'chat_inBubble'),
+    ('chat_inReplyMediaMessageText', 'chat_inBubble'),
+    ('chat_inVenueInfoText', 'chat_inBubble'),
+    ('chat_inAudioDurationText', 'chat_inBubble'),
+    ('chat_outFileInfoText', 'chat_outBubble'),
+    ('dialogTextGray', 'dialogBackground'),
+    ('dialogTextGray2', 'dialogBackground'),
+    ('dialogTextGray3', 'dialogBackground'),
+    ('dialogTextGray4', 'dialogBackground'),
+    ('dialogTextHint', 'dialogBackground'),
 ):
     a, b = luminance(colors[foreground]), luminance(colors[background])
     ratio = (max(a, b) + .05) / (min(a, b) + .05)
