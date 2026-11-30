@@ -2,10 +2,12 @@ package org.telegram.miugram;
 
 import static org.junit.Assert.*;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
 import android.view.View;
@@ -81,7 +83,6 @@ public class LoginScreenDeviceTest {
         return false;
     }
 
-
     private static View findPhoneField(View view, CharSequence description) {
         if (view.isShown() && view instanceof EditText
                 && description != null && description.equals(view.getContentDescription())) {
@@ -129,20 +130,25 @@ public class LoginScreenDeviceTest {
         inst.runOnMainSync(start::performClick);
         View field = awaitView(inst, true);
         assertNotNull("The login form must present an editable field", field);
-        SystemClock.sleep(1500);
-        // An Android emulator may have a virtual SIM, causing a rationale and
-        // one or more platform permission dialogs. Decline in this disposable
-        // test; never read a number or submit the login form.
-        if (hasText(inst, "Continue")) {
-            assertTrue("The permission rationale must be actionable", clickText(inst, "Continue"));
-            for (int i = 0; i < 12; i++) {
-                SystemClock.sleep(500);
+        // The transition can show a rationale only after its animation finishes,
+        // followed by several system dialogs. Check repeatedly rather than only
+        // once, and identify the rationale by its message, not a generic button.
+        final String rationale = LocaleController.getString(R.string.MiugramAllowFillNumber);
+        final String proceed = LocaleController.getString(R.string.Continue);
+        for (int i = 0; i < 20; i++) {
+            SystemClock.sleep(500);
+            if (hasText(inst, rationale)) {
+                clickText(inst, proceed);
+            } else {
                 clickText(inst, "Don't allow");
             }
         }
-        SystemClock.sleep(2000); // Let the native transition finish.
-        assertFalse("Permission rationale is still visible", hasText(inst, "Continue"));
+        assertFalse("Permission rationale is still visible", hasText(inst, rationale));
         assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
+        assertEquals("Phone state permission must remain denied", PackageManager.PERMISSION_DENIED,
+                context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE));
+        assertEquals("Phone number permission must remain denied", PackageManager.PERMISSION_DENIED,
+                context.checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS));
         assertNotNull("Login field remains visible after the dialog", awaitView(inst, true));
         // A visible EditText in the app does not prove the active window is the
         // app: a system permission dialog can obscure the form above it.
