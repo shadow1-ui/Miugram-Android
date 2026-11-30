@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -134,12 +135,12 @@ public class LoginScreenDeviceTest {
         AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
         String active = root == null ? "none" : root.getPackageName() != null
                 && context.getPackageName().contentEquals(root.getPackageName()) ? "app" : "other";
-        System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC " + stageName + " active=" + active);
+        Log.i("MiugramLoginTest", stageName + " active=" + active);
         inst.runOnMainSync(() -> {
             for (Stage stage : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED}) {
                 for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)) {
                     View decor = activity.getWindow().getDecorView();
-                    System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC stage=" + stage
+                    Log.i("MiugramLoginTest", "stage=" + stage
                             + " editable=" + countEditTexts(decor, false)
                             + " shownEditable=" + countEditTexts(decor, true));
                 }
@@ -173,7 +174,7 @@ public class LoginScreenDeviceTest {
                 if (clickText(inst, "Don't allow")) denialClicks++;
             }
         }
-        System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC rationaleClicks=" + rationaleClicks + " denialClicks=" + denialClicks);
+        Log.i("MiugramLoginTest", "rationaleClicks=" + rationaleClicks + " denialClicks=" + denialClicks);
         logWindowState(inst, context, "after_permission_dialogs");
         assertFalse("Permission rationale is still visible", hasText(inst, rationale));
         assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
