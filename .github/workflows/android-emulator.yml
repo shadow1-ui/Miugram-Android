@@ -125,8 +125,10 @@ jobs:
             sleep 2
             "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-pages/$page.png"
             "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
-            if ! "$adb" shell cat /sdcard/miugram-window.xml | grep -Fq "text=\"${titles[$idx]}\""; then
+            "$adb" shell cat /sdcard/miugram-window.xml > "$RUNNER_TEMP/miugram-intro-page-debug.xml"
+            if ! grep -Fq "text=\"${titles[$idx]}\"" "$RUNNER_TEMP/miugram-intro-page-debug.xml"; then
               echo '::warning::Welcome-page swipe did not reach the expected page; extra screenshots are discarded.'
+              cp "$RUNNER_TEMP/miugram-intro-pages/$page.png" "$RUNNER_TEMP/miugram-intro-failed-gesture.png"
               rm -f "$RUNNER_TEMP/miugram-intro-pages/0"[2-6].png
               pager_ok=0
               break
@@ -197,5 +199,7 @@ jobs:
             ${{ runner.temp }}/dialog-list-preview-test.log
             ${{ runner.temp }}/miugram-dialog-list-preview.png
             ${{ runner.temp }}/miugram-intro-pages/*.png
+            ${{ runner.temp }}/miugram-intro-page-debug.xml
+            ${{ runner.temp }}/miugram-intro-failed-gesture.png
           if-no-files-found: warn
           retention-days: 3
