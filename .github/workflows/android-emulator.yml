@@ -266,6 +266,8 @@ jobs:
             ${{ runner.temp }}/miugram-intro-pages/*.png
             ${{ runner.temp }}/miugram-intro-programmatic/*.png
             ${{ runner.temp }}/intro-pager-test.log
+            ${{ runner.temp }}/visual-resources-test.log
+            ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/miugram-intro-page-debug.xml
             ${{ runner.temp }}/miugram-intro-failed-gesture.png
             ${{ runner.temp }}/theme-cycle-test.log
