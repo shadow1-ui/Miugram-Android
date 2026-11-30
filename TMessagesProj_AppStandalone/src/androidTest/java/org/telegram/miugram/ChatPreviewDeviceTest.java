@@ -17,6 +17,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MessageObject;
+import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ThemePreviewMessagesCell;
 
@@ -35,6 +37,14 @@ public class ChatPreviewDeviceTest {
             try {
                 Theme.createChatResources(activity, false);
                 preview = new ThemePreviewMessagesCell(activity, null, 0);
+                // This is an unauthenticated fixture: give its synthetic reply an
+                // explicit name instead of showing an unresolved user as Loading… .
+                for (ChatMessageCell cell : preview.getCells()) {
+                    MessageObject message = cell.getMessageObject();
+                    if (message != null && message.replyMessageObject != null) {
+                        message.customReplyName = "Miugram";
+                    }
+                }
                 preview.customAnimation = true;
                 preview.setOverrideBackground(new ColorDrawable(Theme.getColor(Theme.key_chat_wallpaper)));
                 host.addView(preview, new FrameLayout.LayoutParams(AndroidUtilities.dp(360), AndroidUtilities.dp(380)));
