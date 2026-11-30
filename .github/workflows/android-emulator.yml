@@ -160,6 +160,31 @@ jobs:
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/theme-migration-test.log"
           grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/theme-migration-test.log"
           if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/theme-migration-test.log"; then exit 1; fi
+          # Exercise the welcome-screen theme button on a fresh, logged-out install.
+          # This is separate from the core smoke tests and always clears its state.
+          theme_cycle() {
+            "$adb" shell pm clear "$package" >/dev/null || return 1
+            "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null || return 1
+            sleep 15
+            local tap_x=$((width * 91 / 100)) tap_y=$((height * 8 / 100))
+            "$adb" shell input tap "$tap_x" "$tap_y" || return 1
+            sleep 6
+            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-light.png" || return 1
+            "$adb" exec-out run-as "$package" cat shared_prefs/mainconfig.xml > "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
+            grep -Fq '<string name="theme">Blue</string>' "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
+            "$adb" shell input tap "$tap_x" "$tap_y" || return 1
+            sleep 6
+            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-dark-again.png" || return 1
+            "$adb" exec-out run-as "$package" cat shared_prefs/mainconfig.xml > "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
+            grep -Fq '<string name="theme">Miugram</string>' "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
+          }
+          if theme_cycle; then
+            echo 'Welcome theme cycle passed on a fresh emulator.' | tee "$RUNNER_TEMP/theme-cycle-test.log"
+          else
+            echo 'Welcome theme cycle failed; the interaction is not verified.' | tee "$RUNNER_TEMP/theme-cycle-test.log"
+            echo '::warning::Welcome theme toggle test failed; see its log and screenshots.'
+          fi
+          rm -f "$RUNNER_TEMP/theme-cycle-private.xml"
           # Optional synthetic chat preview, on a separate fresh theme state; failure is
           # surfaced as a warning and does not change the core smoke-test result.
           "$adb" shell pm clear "$package" >/dev/null
@@ -201,5 +226,8 @@ jobs:
             ${{ runner.temp }}/miugram-intro-pages/*.png
             ${{ runner.temp }}/miugram-intro-page-debug.xml
             ${{ runner.temp }}/miugram-intro-failed-gesture.png
+            ${{ runner.temp }}/theme-cycle-test.log
+            ${{ runner.temp }}/miugram-intro-light.png
+            ${{ runner.temp }}/miugram-intro-dark-again.png
           if-no-files-found: warn
           retention-days: 3
