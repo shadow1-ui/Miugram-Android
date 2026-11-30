@@ -15,7 +15,8 @@ for lang in ('values', 'values-ru'):
     xml = ET.parse(path).getroot()
     for key in ('MiugramSettings', 'MiugramAccountInfoSubtitle', 'MiugramUnavailable',
                 'MiugramUnofficial', 'MiugramAccountId', 'MiugramCurrentDc',
-                'MiugramIntroTitle', 'MiugramIntroDescription'):
+                'MiugramIntroTitle', 'MiugramIntroDescription', 'MiugramIntroFast',
+                'MiugramIntroCloudStorage', 'MiugramIntroMedia', 'MiugramIntroPrivacy', 'MiugramIntroDevices'):
         assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
 # Parse the native theme and verify key text/background contrast pairs.
 theme = root / 'TMessagesProj/src/main/assets/miugram.attheme'

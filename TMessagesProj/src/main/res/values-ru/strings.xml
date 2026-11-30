@@ -211,6 +211,11 @@
     <!--Intro view-->
     <string name="MiugramIntroTitle">Miugram</string>
     <string name="MiugramIntroDescription">Неофициальный клиент Telegram, созданный с заботой.</string>
+    <string name="MiugramIntroFast">Общайся в Telegram с оформлением Miugram.</string>
+    <string name="MiugramIntroCloudStorage">Облачные чаты и медиа хранятся в Telegram.</string>
+    <string name="MiugramIntroMedia">Отправляй сообщения, фотографии и файлы.</string>
+    <string name="MiugramIntroPrivacy">Управляй безопасностью аккаунта и конфиденциальностью в настройках.</string>
+    <string name="MiugramIntroDevices">Открывай облачные чаты Telegram на разных устройствах.</string>
     <string name="Page1Title">Telegram</string>
     <string name="Page2Title">Быстрый</string>
     <string name="Page3Title">Бесплатный</string>

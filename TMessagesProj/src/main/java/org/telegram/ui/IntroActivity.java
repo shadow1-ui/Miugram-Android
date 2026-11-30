@@ -140,11 +140,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         };
         messages = new String[]{
                 LocaleController.getString(R.string.MiugramIntroDescription),
-                LocaleController.getString(R.string.Page2Message),
-                LocaleController.getString(R.string.Page3Message),
-                LocaleController.getString(R.string.Page5Message),
-                LocaleController.getString(R.string.Page4Message),
-                LocaleController.getString(R.string.Page6Message)
+                LocaleController.getString(R.string.MiugramIntroFast),
+                LocaleController.getString(R.string.MiugramIntroCloudStorage),
+                LocaleController.getString(R.string.MiugramIntroMedia),
+                LocaleController.getString(R.string.MiugramIntroPrivacy),
+                LocaleController.getString(R.string.MiugramIntroDevices)
         };
         return true;
     }

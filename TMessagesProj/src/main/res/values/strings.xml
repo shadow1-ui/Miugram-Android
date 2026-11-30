@@ -4214,6 +4214,11 @@
     <string name="ViewMessage">Open Message</string>
     <string name="MiugramIntroTitle">Miugram</string>
     <string name="MiugramIntroDescription">An unofficial Telegram client, made with care.</string>
+    <string name="MiugramIntroFast">Chat through Telegram with Miugram’s own design.</string>
+    <string name="MiugramIntroCloudStorage">Your cloud chats and media are stored by Telegram.</string>
+    <string name="MiugramIntroMedia">Send messages, photos and files.</string>
+    <string name="MiugramIntroPrivacy">Manage account security and privacy in settings.</string>
+    <string name="MiugramIntroDevices">Access Telegram cloud chats from your devices.</string>
     <!--Intro view-->
     <string name="Page1Title">Telegram</string>
     <string name="Page2Title">Fast</string>
