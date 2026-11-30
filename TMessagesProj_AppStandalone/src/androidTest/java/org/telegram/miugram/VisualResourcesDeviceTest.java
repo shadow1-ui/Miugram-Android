@@ -27,6 +27,8 @@ import org.telegram.messenger.R;
 public class VisualResourcesDeviceTest {
     @Test public void freshInstallStartsWithMiugramTheme() {
         assertEquals("Miugram", Theme.getCurrentTheme().getKey());
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertEquals("Miugram", context.getSharedPreferences("themeconfig", Context.MODE_PRIVATE).getString("lastDarkTheme", null));
     }
 
     @Test public void renderSyntheticSettingsPreview() {

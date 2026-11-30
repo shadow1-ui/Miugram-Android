@@ -4169,6 +4169,9 @@ public class Theme {
             SharedPreferences.Editor editor = preferences.edit().putBoolean("miugramThemeInitialized", true);
             if (freshInstall) {
                 editor.putString("theme", "Miugram").putInt("selectedAutoNightType", AUTO_NIGHT_TYPE_NONE);
+                if (!themeConfig.contains("lastDarkTheme")) {
+                    themeConfig.edit().putString("lastDarkTheme", "Miugram").apply();
+                }
             }
             editor.apply();
         }

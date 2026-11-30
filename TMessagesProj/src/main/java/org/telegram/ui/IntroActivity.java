@@ -211,16 +211,18 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (DialogsActivity.switchingTheme) return;
             DialogsActivity.switchingTheme = true;
 
-            // TODO: Generify this part, currently it's a clone of another theme switch toggle
-            String dayThemeName = "Blue";
-            String nightThemeName = "Night";
-
-            Theme.ThemeInfo themeInfo;
-            boolean toDark;
-            if (toDark = !Theme.isCurrentThemeDark()) {
-                themeInfo = Theme.getTheme(nightThemeName);
-            } else {
-                themeInfo = Theme.getTheme(dayThemeName);
+            // Keep the current choice when moving between light and dark: in
+            // particular, returning from light mode must not replace Miugram.
+            SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+            Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
+            boolean toDark = !Theme.isCurrentThemeDark();
+            if (activeTheme != null) {
+                preferences.edit().putString(activeTheme.isDark() ? "lastDarkTheme" : "lastDayTheme", activeTheme.getKey()).apply();
+            }
+            String themeName = preferences.getString(toDark ? "lastDarkTheme" : "lastDayTheme", toDark ? "Miugram" : "Blue");
+            Theme.ThemeInfo themeInfo = Theme.getTheme(themeName);
+            if (themeInfo == null || themeInfo.isDark() != toDark) {
+                themeInfo = Theme.getTheme(toDark ? "Miugram" : "Blue");
             }
 
             Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE;
