@@ -210,6 +210,11 @@
     <string name="LoginOrSingInWithGoogle">или</string>
     <!--Intro view-->
     <string name="MiugramIntroTitle">Miugram</string>
+    <string name="MiugramIntroFastTitle">Общение</string>
+    <string name="MiugramIntroCloudTitle">Облачные чаты</string>
+    <string name="MiugramIntroMediaTitle">Медиа</string>
+    <string name="MiugramIntroPrivacyTitle">Конфиденциальность</string>
+    <string name="MiugramIntroDevicesTitle">Твои устройства</string>
     <string name="MiugramIntroDescription">Неофициальный клиент Telegram, созданный с заботой.</string>
     <string name="MiugramIntroFast">Общайся в Telegram с оформлением Miugram.</string>
     <string name="MiugramIntroCloudStorage">Облачные чаты и медиа хранятся в Telegram.</string>

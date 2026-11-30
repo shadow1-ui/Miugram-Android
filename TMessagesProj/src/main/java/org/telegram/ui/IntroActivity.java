@@ -132,11 +132,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         titles = new CharSequence[]{
                 null,
-                LocaleController.getString(R.string.Page2Title),
-                LocaleController.getString(R.string.Page3Title),
-                LocaleController.getString(R.string.Page5Title),
-                LocaleController.getString(R.string.Page4Title),
-                LocaleController.getString(R.string.Page6Title)
+                LocaleController.getString(R.string.MiugramIntroFastTitle),
+                LocaleController.getString(R.string.MiugramIntroCloudTitle),
+                LocaleController.getString(R.string.MiugramIntroMediaTitle),
+                LocaleController.getString(R.string.MiugramIntroPrivacyTitle),
+                LocaleController.getString(R.string.MiugramIntroDevicesTitle)
         };
         messages = new String[]{
                 LocaleController.getString(R.string.MiugramIntroDescription),

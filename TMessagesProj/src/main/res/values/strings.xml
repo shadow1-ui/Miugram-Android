@@ -4213,6 +4213,11 @@
     <string name="ViewMessageStatistic">Message Statistic</string>
     <string name="ViewMessage">Open Message</string>
     <string name="MiugramIntroTitle">Miugram</string>
+    <string name="MiugramIntroFastTitle">Messaging</string>
+    <string name="MiugramIntroCloudTitle">Cloud chats</string>
+    <string name="MiugramIntroMediaTitle">Media</string>
+    <string name="MiugramIntroPrivacyTitle">Privacy</string>
+    <string name="MiugramIntroDevicesTitle">Your devices</string>
     <string name="MiugramIntroDescription">An unofficial Telegram client, made with care.</string>
     <string name="MiugramIntroFast">Chat through Telegram with Miugram’s own design.</string>
     <string name="MiugramIntroCloudStorage">Your cloud chats and media are stored by Telegram.</string>

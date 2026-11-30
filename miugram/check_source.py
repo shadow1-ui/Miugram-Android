@@ -109,6 +109,10 @@ for name in ('msg_search','msg_calls','msg_settings','msg_info','msg_gallery','m
     assert vector.findall('path'), path
     assert not list(lib.glob(f'drawable-*/{name}.webp')), name
     assert not list(lib.glob(f'drawable-*/{name}.png')), name
+for lang in ('values', 'values-ru'):
+    xml = ET.parse(lib / lang / 'strings.xml').getroot()
+    for key in ('MiugramIntroFastTitle', 'MiugramIntroCloudTitle', 'MiugramIntroMediaTitle', 'MiugramIntroPrivacyTitle', 'MiugramIntroDevicesTitle', 'MiugramIntroFast', 'MiugramIntroCloudStorage', 'MiugramIntroMedia', 'MiugramIntroPrivacy', 'MiugramIntroDevices'):
+        assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
 for path in lib.glob('values*/strings.xml'):
     xml = ET.parse(path).getroot()
     for entry in xml.findall("string[@name='AppName']"):
