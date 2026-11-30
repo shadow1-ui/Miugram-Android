@@ -1,0 +1,95 @@
+package org.telegram.miugram;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager.widget.ViewPager;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** Logged-out emulator only. Tests the native pager, never a Telegram account. */
+@RunWith(AndroidJUnit4.class)
+public class IntroPagerDeviceTest {
+    private static ViewPager findPager(View view) {
+        if (view instanceof ViewPager) return (ViewPager) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ViewPager found = findPager(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void gesture(Instrumentation inst, int x1, int x2, int y) {
+        long down = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x1, y, 0);
+        inst.sendPointerSync(event); event.recycle();
+        for (int i = 1; i <= 20; i++) {
+            SystemClock.sleep(16);
+            float x = x1 + (x2 - x1) * i / 20f;
+            event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, x, y, 0);
+            inst.sendPointerSync(event); event.recycle();
+        }
+        event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x2, y, 0);
+        inst.sendPointerSync(event); event.recycle();
+        inst.waitForIdleSync();
+        SystemClock.sleep(1200);
+    }
+
+    @Test public void renderAllPagesAndCheckRealSwipe() throws Exception {
+        Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        Context context = inst.getTargetContext();
+        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        assertNotNull("Launcher intent", intent);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Activity activity = inst.startActivitySync(intent);
+        inst.waitForIdleSync();
+        SystemClock.sleep(2500);
+        AtomicReference<ViewPager> pagerRef = new AtomicReference<>();
+        inst.runOnMainSync(() -> pagerRef.set(findPager(activity.getWindow().getDecorView())));
+        ViewPager pager = pagerRef.get();
+        assertNotNull("The welcome pager must be present on a fresh install", pager);
+        assertNotNull(pager.getAdapter());
+        assertEquals("The welcome screen has six pages", 6, pager.getAdapter().getCount());
+        File output = new File(context.getCacheDir(), "miugram-intro-pages");
+        assertTrue(output.isDirectory() || output.mkdirs());
+        for (int page = 0; page < 6; page++) {
+            final int selected = page;
+            inst.runOnMainSync(() -> pager.setCurrentItem(selected, false));
+            inst.waitForIdleSync();
+            SystemClock.sleep(650);
+            assertEquals("Programmatic page selection", page, pager.getCurrentItem());
+            Bitmap bitmap = inst.getUiAutomation().takeScreenshot();
+            assertNotNull("Screen capture", bitmap);
+            try (FileOutputStream stream = new FileOutputStream(new File(output, String.format(java.util.Locale.US, "%02d.png", page + 1)))) {
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream));
+            } finally { bitmap.recycle(); }
+        }
+        inst.runOnMainSync(() -> pager.setCurrentItem(0, false));
+        inst.waitForIdleSync();
+        int[] location = new int[2];
+        inst.runOnMainSync(() -> pager.getLocationOnScreen(location));
+        int x1 = location[0] + pager.getWidth() * 3 / 4;
+        int x2 = location[0] + pager.getWidth() / 4;
+        int y = location[1] + pager.getHeight() * 3 / 5;
+        gesture(inst, x1, x2, y);
+        assertEquals("A real left swipe should advance one page", 1, pager.getCurrentItem());
+        gesture(inst, x2, x1, y);
+        assertEquals("A real right swipe should return to the first page", 0, pager.getCurrentItem());
+    }
+}

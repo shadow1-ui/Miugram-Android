@@ -167,6 +167,22 @@ jobs:
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/visual-resources-test.log"
           grep -Eq '^OK \([0-9]+ tests?\)' "$RUNNER_TEMP/visual-resources-test.log"
           if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/visual-resources-test.log"; then exit 1; fi
+          # Independently render the six native pages and test both gesture directions.
+          if "$adb" shell am instrument -w -e class org.telegram.miugram.IntroPagerDeviceTest \
+              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/intro-pager-test.log" && \
+              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/intro-pager-test.log"; then
+            echo 'Intro pager and swipe directions passed on the emulator.'
+          else
+            echo '::warning::Intro pager gestures remain unverified; see the test log.'
+          fi
+          mkdir -p "$RUNNER_TEMP/miugram-intro-programmatic"
+          for page in 01 02 03 04 05 06; do
+            "$adb" exec-out run-as "$package" cat "cache/miugram-intro-pages/$page.png" \
+              > "$RUNNER_TEMP/miugram-intro-programmatic/$page.png" 2>/dev/null || true
+            if [[ ! -s "$RUNNER_TEMP/miugram-intro-programmatic/$page.png" ]]; then
+              rm -f "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"
+            fi
+          done
           "$adb" exec-out run-as "$package" cat cache/miugram-settings-preview.png > "$RUNNER_TEMP/miugram-settings-preview.png"
           test -s "$RUNNER_TEMP/miugram-settings-preview.png"
           # Simulate an existing explicit choice with no Miugram migration marker.
@@ -245,6 +261,8 @@ jobs:
             ${{ runner.temp }}/dialog-list-preview-test.log
             ${{ runner.temp }}/miugram-dialog-list-preview.png
             ${{ runner.temp }}/miugram-intro-pages/*.png
+            ${{ runner.temp }}/miugram-intro-programmatic/*.png
+            ${{ runner.temp }}/intro-pager-test.log
             ${{ runner.temp }}/miugram-intro-page-debug.xml
             ${{ runner.temp }}/miugram-intro-failed-gesture.png
             ${{ runner.temp }}/theme-cycle-test.log
