@@ -87,6 +87,13 @@ for name in ('Red', 'Orange', 'Violet', 'Green', 'Cyan', 'Blue', 'Pink'):
         background = colors[prefix + name]
         a, b = luminance(composite(colors['avatar_text'], background)), luminance(background)
         assert (max(a, b) + .05) / (min(a, b) + .05) >= 4.5, (prefix, name)
+# Recording icons retain all supported raster density variants and source art.
+for name in ('input_mic', 'input_mic_pressed', 'input_video', 'input_video_pressed'):
+    assert (root / 'miugram/design-reference/interface' / (name + '.svg')).is_file()
+    for density in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi'):
+        path = root / 'TMessagesProj/src/main/res' / ('drawable-' + density) / (name + '.webp')
+        header = path.read_bytes()[:12]
+        assert header[:4] == b'RIFF' and header[8:12] == b'WEBP', path
 with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
     intro_header = f.read(24)
 assert intro_header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', intro_header[16:24]) == (512, 512)

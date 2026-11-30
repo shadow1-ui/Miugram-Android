@@ -85,6 +85,34 @@ public class VisualResourcesDeviceTest {
         }
     }
 
+    @Test public void recordingIconsHaveDistinctVisibleStates() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        int[] ids = {R.drawable.input_mic, R.drawable.input_mic_pressed,
+                     R.drawable.input_video, R.drawable.input_video_pressed};
+        Bitmap[] states = new Bitmap[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            Drawable icon = context.getDrawable(ids[i]).mutate();
+            assertEquals(28, Math.round(icon.getIntrinsicWidth() / context.getResources().getDisplayMetrics().density));
+            icon.setTint(Color.MAGENTA);
+            states[i] = Bitmap.createBitmap(84, 84, Bitmap.Config.ARGB_8888);
+            icon.setBounds(0, 0, 84, 84);
+            icon.draw(new Canvas(states[i]));
+            int visible = 0;
+            for (int y = 0; y < 84; y++) for (int x = 0; x < 84; x++) {
+                if (Color.alpha(states[i].getPixel(x, y)) > 32) visible++;
+            }
+            assertTrue("Recording icon must be visible", visible > 100);
+        }
+        for (int pair = 0; pair < 4; pair += 2) {
+            int different = 0;
+            for (int y = 0; y < 84; y++) for (int x = 0; x < 84; x++) {
+                if (states[pair].getPixel(x, y) != states[pair + 1].getPixel(x, y)) different++;
+            }
+            assertTrue("Pressed and normal icons must remain distinct", different > 100);
+        }
+        for (Bitmap state : states) state.recycle();
+    }
+
     @Test public void allFourLauncherAliasesCanBeSelected() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         LauncherIconController.LauncherIcon[] icons = {
