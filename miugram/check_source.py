@@ -94,6 +94,14 @@ for name in ('input_mic', 'input_mic_pressed', 'input_video', 'input_video_press
         path = root / 'TMessagesProj/src/main/res' / ('drawable-' + density) / (name + '.webp')
         header = path.read_bytes()[:12]
         assert header[:4] == b'RIFF' and header[8:12] == b'WEBP', path
+# Intro motifs stay legible on both rose backgrounds and their light detail on plum.
+for foreground, background in ((0xff4c3944, 0xffb88a97), (0xff4c3944, 0xffc49ca8), (0xffe9d4d9, 0xff4c3944)):
+    a, b = luminance(foreground), luminance(background)
+    assert (max(a, b) + .05) / (min(a, b) + .05) >= 3.0
+renderer = (root / 'TMessagesProj/jni/intro/IntroRenderer.c').read_text()
+assert renderer.count('vec4(76./255.,57./255.,68./255.,p)') == 2
+assert 'vec4(233./255., 212./255., 217./255., p)' in renderer
+assert 'vec4(233./255.,212./255.,217./255.,p)' in renderer
 # Separate speedometer assets preserve upstream files and all supported densities.
 for name in ('intro_fast_arrow', 'intro_fast_body', 'intro_fast_spiral'):
     for density in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi'):
