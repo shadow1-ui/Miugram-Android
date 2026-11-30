@@ -59,9 +59,26 @@ jobs:
           printf '%s' "$MIUGRAM_ANDROID_FIREBASE_CONFIG_B64" | base64 --decode > TMessagesProj_AppStandalone/google-services.json
           python3 -c 'import json,os; d=json.load(open("TMessagesProj_AppStandalone/google-services.json")); p=os.environ["MIUGRAM_ANDROID_APPLICATION_ID"]+".web"; assert d.get("project_info",{}).get("project_id") not in (None,"", "tmessages2"); assert any(x.get("client_info",{}).get("android_client_info",{}).get("package_name")==p for x in d.get("client", []))'
           chmod +x gradlew
-          ./gradlew --no-daemon --max-workers=2 \
-            '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
-            :TMessagesProj_AppStandalone:assembleAfatDebug :TMessagesProj_AppStandalone:assembleAfatDebugAndroidTest --stacktrace
+          # Maven Central may rate-limit shared runner IPs. Retry only that
+          # transient failure; compiler/test errors must still fail immediately.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 \
+              '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+              :TMessagesProj_AppStandalone:assembleAfatDebug :TMessagesProj_AppStandalone:assembleAfatDebugAndroidTest --stacktrace \
+              > "$RUNNER_TEMP/gradle-build.log" 2>&1; then
+              cat "$RUNNER_TEMP/gradle-build.log"
+              break
+            else
+              result=$?
+              cat "$RUNNER_TEMP/gradle-build.log"
+              if [[ "$attempt" -lt 3 ]] && grep -q 'Received status code 429' "$RUNNER_TEMP/gradle-build.log"; then
+                echo "Maven rate limited this runner; retrying ($attempt/3)."
+                sleep "$((attempt * 90))"
+              else
+                exit "$result"
+              fi
+            fi
+          done
       - name: Launch on a fresh emulator
         env:
           MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
