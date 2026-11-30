@@ -113,7 +113,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private boolean startPressed = false;
     private CharSequence[] titles;
     private String[] messages;
-    private int currentViewPagerPage;
+    private volatile int currentViewPagerPage;
+    private volatile boolean pagerAnimating;
     private EGLThread eglThread;
     private long currentDate;
     private boolean justEndDragging;
@@ -322,6 +323,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
             @Override
             public void onPageScrollStateChanged(int i) {
+                pagerAnimating = i != ViewPager.SCROLL_STATE_IDLE;
                 if (i == ViewPager.SCROLL_STATE_DRAGGING) {
                     dragging = true;
                     startDragX = viewPager.getCurrentItem() * viewPager.getMeasuredWidth();
@@ -775,7 +777,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 return false;
             }
 
-            GLES20.glGenTextures(23, textures, 0);
+            // The mask is texture 23 too; allocate every slot before binding.
+            GLES20.glGenTextures(textures.length, textures, 0);
             loadTexture(R.drawable.intro_fast_arrow_shadow, 0);
             loadTexture(R.drawable.intro_fast_arrow, 1);
             loadTexture(R.drawable.intro_fast_body, 2);
@@ -879,11 +882,16 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                             maxRate = rate;
                         }
                     }
-                    maxRefreshRate = maxRate;
+                    maxRefreshRate = maxRate > 0 ? maxRate : 60f;
                 }
 
                 long drawMs = System.currentTimeMillis() - current;
-                postRunnable(drawRunnable, Math.max((long) (1000 / maxRefreshRate) - drawMs, 0));
+                // The approved logo completely covers the native artwork on the
+                // idle first page. Limit hidden GL work there; restore the display
+                // rate as soon as a swipe or page-settling animation starts.
+                float rate = currentViewPagerPage == 0 && !pagerAnimating
+                        ? Math.min(30f, maxRefreshRate) : maxRefreshRate;
+                postRunnable(drawRunnable, Math.max((long) (1000 / rate) - drawMs, 1));
             }
         };
 

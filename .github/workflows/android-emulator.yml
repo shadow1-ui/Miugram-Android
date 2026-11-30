@@ -87,6 +87,8 @@ jobs:
           set -euo pipefail
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
+          python3 -m venv "$RUNNER_TEMP/miugram-visual-env"
+          "$RUNNER_TEMP/miugram-visual-env/bin/pip" install Pillow
           export ANDROID_AVD_HOME="$RUNNER_TEMP/miugram-avd-home"
           mkdir -p "$ANDROID_AVD_HOME"
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
@@ -131,7 +133,7 @@ jobs:
           # A failed gesture must never be reported as six verified screens.
           dimensions=$("$adb" shell wm size | tr -d '\r' | tail -1 | grep -oE '[0-9]+x[0-9]+')
           width=${dimensions%x*}; height=${dimensions#*x}
-          x_left=$((width / 10)); x_right=$((width * 9 / 10)); y_swipe=$((height * 3 / 10))
+          x_left=$((width / 4)); x_right=$((width * 3 / 4)); y_swipe=$((height * 3 / 5))
           mkdir -p "$RUNNER_TEMP/miugram-intro-pages"
           cp "$RUNNER_TEMP/miugram-login-preview.png" "$RUNNER_TEMP/miugram-intro-pages/01.png"
           titles=('Messaging' 'Cloud chats' 'Media' 'Privacy' 'Your devices')
@@ -194,6 +196,8 @@ jobs:
             "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-dark-again.png" || return 1
             "$adb" exec-out run-as "$package" cat shared_prefs/mainconfig.xml > "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
             grep -Fq '<string name="theme">Miugram</string>' "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
+            "$RUNNER_TEMP/miugram-visual-env/bin/python" miugram/check_emulator_visuals.py system-bars \
+              "$RUNNER_TEMP/miugram-intro-light.png" "$RUNNER_TEMP/miugram-intro-dark-again.png" || return 1
           }
           if theme_cycle; then
             echo 'Welcome theme cycle passed on a fresh emulator.' | tee "$RUNNER_TEMP/theme-cycle-test.log"

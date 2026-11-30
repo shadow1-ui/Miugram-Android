@@ -3608,6 +3608,14 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         return bottomSheetTabs;
     }
 
+    // The inset is painted by child containers, not by the outer layout.
+    // Invalidate their display lists when the shared navbar paint changes.
+    public void invalidateNavigationBarInsets() {
+        if (containerView != null) containerView.invalidate();
+        if (containerViewBack != null) containerViewBack.invalidate();
+        if (sheetContainer != null) sheetContainer.invalidate();
+    }
+
     private int currentNavigationBarColor;
 
     @Override

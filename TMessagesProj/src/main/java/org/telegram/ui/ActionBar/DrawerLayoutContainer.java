@@ -163,7 +163,20 @@ public class DrawerLayoutContainer extends FrameLayout {
             invalidate();
 
             for (int a = 0, N = getChildCount(); a < N; a++) {
-                getChildAt(a).invalidate();
+                View child = getChildAt(a);
+                child.invalidate();
+                if (child instanceof ActionBarLayout) {
+                    ((ActionBarLayout) child).invalidateNavigationBarInsets();
+                } else if (child instanceof ViewGroup) {
+                    // Tablet layouts nest their navigation layouts one level deeper.
+                    ViewGroup group = (ViewGroup) child;
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        View nested = group.getChildAt(i);
+                        if (nested instanceof ActionBarLayout) {
+                            ((ActionBarLayout) nested).invalidateNavigationBarInsets();
+                        }
+                    }
+                }
             }
         }
     }
