@@ -76,6 +76,12 @@ for foreground, background in (
     a, b = luminance(composite(colors[foreground], colors[background])), luminance(colors[background])
     ratio = (max(a, b) + .05) / (min(a, b) + .05)
     assert ratio >= 4.5, (foreground, background, ratio)
+# Placeholder avatars use legible white initials on both gradient ends.
+for name in ('Red', 'Orange', 'Violet', 'Green', 'Cyan', 'Blue', 'Pink'):
+    for prefix in ('avatar_background', 'avatar_background2'):
+        background = colors[prefix + name]
+        a, b = luminance(composite(colors['avatar_text'], background)), luminance(background)
+        assert (max(a, b) + .05) / (min(a, b) + .05) >= 4.5, (prefix, name)
 with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
     intro_header = f.read(24)
 assert intro_header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', intro_header[16:24]) == (512, 512)
