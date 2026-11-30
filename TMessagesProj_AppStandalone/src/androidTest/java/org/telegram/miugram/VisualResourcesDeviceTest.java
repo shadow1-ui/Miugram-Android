@@ -91,7 +91,7 @@ public class VisualResourcesDeviceTest {
 
     @Test public void interfaceVectorsLoadAndTint() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin", "msg_edit", "msg_copy", "msg_share", "msg_delete", "msg_archive", "msg_unarchive", "msg_mute", "msg_unmute", "msg_videocall", "msg_input_attach2", "msg_markread", "settings_account", "settings_chat", "settings_privacy", "settings_sounds", "settings_data", "settings_folders", "settings_devices", "settings_power", "settings_language", "settings_features"};
+        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin", "msg_edit", "msg_copy", "msg_share", "msg_delete", "msg_archive", "msg_unarchive", "msg_mute", "msg_unmute", "msg_videocall", "msg_input_attach2", "msg_markread", "settings_account", "settings_chat", "settings_privacy", "settings_sounds", "settings_data", "settings_folders", "settings_devices", "settings_power", "settings_language", "settings_features", "outline_groups_24", "outline_saved_24", "settings_ask", "settings_faq", "settings_policy", "settings_group", "settings_channel", "settings_calls", "settings_invite"};
         for (String name : names) {
             int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
             assertNotEquals(name, 0, id);
