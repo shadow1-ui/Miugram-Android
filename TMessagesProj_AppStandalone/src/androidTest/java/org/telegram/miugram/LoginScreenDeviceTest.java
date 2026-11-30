@@ -1,0 +1,77 @@
+package org.telegram.miugram;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** Navigates only to the empty login form; never enters or sends a phone number. */
+@RunWith(AndroidJUnit4.class)
+public class LoginScreenDeviceTest {
+    private static View find(View view, boolean findLogin) {
+        if (view.isShown() && (findLogin ? view instanceof EditText
+                : view instanceof TextView && "Start Messaging".contentEquals(((TextView) view).getText()))) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View result = find(group.getChildAt(i), findLogin);
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    private static View awaitView(Instrumentation inst, boolean login) {
+        AtomicReference<View> found = new AtomicReference<>();
+        long deadline = SystemClock.uptimeMillis() + 30000;
+        while (found.get() == null && SystemClock.uptimeMillis() < deadline) {
+            inst.runOnMainSync(() -> {
+                for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                    View view = find(a.getWindow().getDecorView(), login);
+                    if (view != null) { found.set(view); break; }
+                }
+            });
+            if (found.get() == null) SystemClock.sleep(200);
+        }
+        return found.get();
+    }
+
+    @Test public void welcomeOpensEmptyLoginScreen() throws Exception {
+        Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        Context context = inst.getTargetContext();
+        context.startActivity(new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(context.getPackageName(), "org.telegram.ui.LaunchActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        View start = awaitView(inst, false);
+        assertNotNull("Start Messaging must be visible", start);
+        inst.runOnMainSync(start::performClick);
+        View field = awaitView(inst, true);
+        assertNotNull("The login form must present an editable field", field);
+        SystemClock.sleep(1500); // Let the native screen transition finish.
+        Bitmap image = inst.getUiAutomation().takeScreenshot();
+        assertNotNull("Login screenshot", image);
+        try (FileOutputStream out = new FileOutputStream(new File(context.getCacheDir(), "miugram-empty-login.png"))) {
+            assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, out));
+        } finally { image.recycle(); }
+    }
+}

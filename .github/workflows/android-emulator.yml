@@ -258,6 +258,18 @@ jobs:
             rm -f "$RUNNER_TEMP/miugram-dialog-list-preview.png"
             echo '::warning::Experimental dialog-list preview failed; the real dialog list is not verified.'
           fi
+          # Navigate to the empty login form only. No number or credentials are entered.
+          "$adb" shell pm clear "$package" >/dev/null
+          if "$adb" shell am instrument -w -e class org.telegram.miugram.LoginScreenDeviceTest \
+              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/login-screen-test.log" && \
+              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/login-screen-test.log" && \
+              "$adb" exec-out run-as "$package" cat cache/miugram-empty-login.png > "$RUNNER_TEMP/miugram-empty-login.png" && \
+              test -s "$RUNNER_TEMP/miugram-empty-login.png"; then
+            echo 'Empty login form opened; sign-in is not tested.'
+          else
+            rm -f "$RUNNER_TEMP/miugram-empty-login.png"
+            echo '::warning::Empty login form navigation is unverified; see the test log.'
+          fi
           echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
       - name: Upload logged-out and synthetic previews only
         if: always()
@@ -266,6 +278,8 @@ jobs:
           name: miugram-android-login-preview-not-a-release
           path: |
             ${{ runner.temp }}/miugram-login-preview.png
+            ${{ runner.temp }}/miugram-empty-login.png
+            ${{ runner.temp }}/login-screen-test.log
             ${{ runner.temp }}/miugram-settings-preview.png
             ${{ runner.temp }}/miugram-chat-preview.png
             ${{ runner.temp }}/chat-preview-test.log
