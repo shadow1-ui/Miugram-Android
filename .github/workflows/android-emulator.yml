@@ -160,6 +160,17 @@ jobs:
             rm -f "$RUNNER_TEMP/miugram-chat-preview.png"
             echo '::warning::Experimental synthetic chat preview failed; real chat appearance is not verified.'
           fi
+          if "$adb" shell am instrument -w -e class org.telegram.miugram.DialogListPreviewDeviceTest \
+              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/dialog-list-preview-test.log" && \
+              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/dialog-list-preview-test.log" && \
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/dialog-list-preview-test.log" && \
+              "$adb" exec-out run-as "$package" cat cache/miugram-dialog-list-preview.png > "$RUNNER_TEMP/miugram-dialog-list-preview.png" && \
+              test -s "$RUNNER_TEMP/miugram-dialog-list-preview.png"; then
+            echo 'Synthetic dialog list generated; not a test of real conversations.'
+          else
+            rm -f "$RUNNER_TEMP/miugram-dialog-list-preview.png"
+            echo '::warning::Experimental dialog-list preview failed; the real dialog list is not verified.'
+          fi
           echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
       - name: Upload logged-out and synthetic previews only
         if: always()
@@ -171,6 +182,8 @@ jobs:
             ${{ runner.temp }}/miugram-settings-preview.png
             ${{ runner.temp }}/miugram-chat-preview.png
             ${{ runner.temp }}/chat-preview-test.log
+            ${{ runner.temp }}/dialog-list-preview-test.log
+            ${{ runner.temp }}/miugram-dialog-list-preview.png
             ${{ runner.temp }}/miugram-intro-pages/*.png
           if-no-files-found: warn
           retention-days: 3
