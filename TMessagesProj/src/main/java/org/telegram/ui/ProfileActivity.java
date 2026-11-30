@@ -132,6 +132,7 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import org.telegram.PhoneFormat.PhoneFormat;
+import org.telegram.messenger.MiugramProfileLinks;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -4459,6 +4460,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == addMemberRow) {
                 openAddMember();
             } else if (position == usernameRow) {
+                if (!myProfile && userId != 0 && showMiugramUserLinks(view, position, x, y)) {
+                    return;
+                }
                 processOnClickOrPress(position, view, x, y);
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
@@ -7432,6 +7436,41 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         });
         presentFragment(fragment);
+    }
+
+    private void addMiugramProfileLinks(ItemOptions options, TLRPC.User user) {
+        final String link = MiugramProfileLinks.usernameLink(
+                getMessagesController().linkPrefix, UserObject.getPublicUsername(user));
+        if (link != null) {
+            options.add(R.drawable.msg_link, getString(R.string.ProfileCopyLink), () -> {
+                if (AndroidUtilities.addToClipboard(link)) {
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin(getString(R.string.LinkCopied)).show();
+                }
+            });
+        }
+        final String id = MiugramProfileLinks.userId(user.id);
+        if (id != null) {
+            options.add(R.drawable.msg_copy, getString(R.string.MiugramCopyUserId),
+                    getString(R.string.MiugramUserIdNotLink), () -> {
+                if (AndroidUtilities.addToClipboard(id)) {
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin(getString(R.string.MiugramUserIdCopied)).show();
+                }
+            });
+        }
+    }
+
+    private boolean showMiugramUserLinks(View view, int position, float x, float y) {
+        final TLRPC.User user = getMessagesController().getUser(userId);
+        if (user == null || TextUtils.isEmpty(UserObject.getPublicUsername(user))) return false;
+        final ItemOptions options = ItemOptions.makeOptions(this, view);
+        options.setScrimViewBackground(listView.getClipBackground(view));
+        options.setLongPressSelectionEnabled(false);
+        // Keep Telegram's existing username action, including collectible details.
+        options.add(R.drawable.msg_copy, getString(R.string.MiugramUsernameAction),
+                () -> processOnClickOrPress(position, view, x, y));
+        addMiugramProfileLinks(options, user);
+        options.show();
+        return true;
     }
 
     private boolean processOnClickOrPress(final int position, final View view, final float x, final float y) {
@@ -16444,6 +16483,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     BulletinFactory.of(ProfileActivity.this).createCopyBulletin(copied).show();
                 }
             });
+        }
+
+        if (position == usernameRow) {
+            addMiugramProfileLinks(itemOptions, user);
         }
 
         if (position == bizHoursRow) {

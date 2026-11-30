@@ -1,7 +1,7 @@
 name: Android compile and emulator smoke test (not a release)
 on:
   push:
-    branches: ["miugram/bootstrap", "miugram/design-work"]
+    branches: ["miugram/bootstrap", "miugram/design-work", "miugram/feature/**"]
     paths:
       - 'TMessagesProj/**'
       - 'TMessagesProj_AppStandalone/**'

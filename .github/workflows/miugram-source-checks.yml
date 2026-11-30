@@ -9,3 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate reference images and XML resources
         run: python3 miugram/check_source.py
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test profile link and ID helpers
+        run: |
+          mkdir -p "$RUNNER_TEMP/miugram-profile-tests"
+          javac -d "$RUNNER_TEMP/miugram-profile-tests" \
+            TMessagesProj/src/main/java/org/telegram/messenger/MiugramProfileLinks.java \
+            miugram/tests/ProfileLinksTest.java
+          java -cp "$RUNNER_TEMP/miugram-profile-tests" ProfileLinksTest
