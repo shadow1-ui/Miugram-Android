@@ -263,6 +263,7 @@ jobs:
           if "$adb" shell am instrument -w -e class org.telegram.miugram.LoginScreenDeviceTest \
               "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/login-screen-test.log" && \
               grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/login-screen-test.log" && \
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/login-screen-test.log" && \
               "$adb" exec-out run-as "$package" cat cache/miugram-empty-login.png > "$RUNNER_TEMP/miugram-empty-login.png" && \
               test -s "$RUNNER_TEMP/miugram-empty-login.png"; then
             echo 'Empty login form opened; sign-in is not tested.'

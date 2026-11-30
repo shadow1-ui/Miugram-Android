@@ -21,6 +21,8 @@ import androidx.test.runner.lifecycle.Stage;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.concurrent.atomic.AtomicReference;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.R;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -79,6 +81,42 @@ public class LoginScreenDeviceTest {
         return false;
     }
 
+
+    private static View findPhoneField(View view, CharSequence description) {
+        if (view.isShown() && view instanceof EditText
+                && description != null && description.equals(view.getContentDescription())) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View result = findPhoneField(group.getChildAt(i), description);
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    /** Do not upload a screenshot if a virtual SIM or another source filled a phone number. */
+    private static void assertPhoneNumberEmpty(Instrumentation inst) {
+        AtomicReference<EditText> phone = new AtomicReference<>();
+        AtomicReference<Boolean> empty = new AtomicReference<>(false);
+        inst.runOnMainSync(() -> {
+            CharSequence description = LocaleController.getString(R.string.PhoneNumber);
+            for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                View found = findPhoneField(a.getWindow().getDecorView(), description);
+                if (found != null) {
+                    EditText field = (EditText) found;
+                    phone.set(field);
+                    empty.set(field.getText() == null || field.getText().toString().trim().isEmpty());
+                    break;
+                }
+            }
+        });
+        assertNotNull("The phone-number field must be visible", phone.get());
+        assertTrue("Phone-number field must be empty before saving a screenshot", empty.get());
+    }
+
     @Test public void welcomeOpensEmptyLoginScreen() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
@@ -106,6 +144,13 @@ public class LoginScreenDeviceTest {
         assertFalse("Permission rationale is still visible", hasText(inst, "Continue"));
         assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
         assertNotNull("Login field remains visible after the dialog", awaitView(inst, true));
+        // A visible EditText in the app does not prove the active window is the
+        // app: a system permission dialog can obscure the form above it.
+        AccessibilityNodeInfo active = inst.getUiAutomation().getRootInActiveWindow();
+        assertNotNull("Active window must be accessible", active);
+        assertEquals("The login form must be the active window", context.getPackageName(),
+                String.valueOf(active.getPackageName()));
+        assertPhoneNumberEmpty(inst);
         Bitmap image = inst.getUiAutomation().takeScreenshot();
         assertNotNull("Login screenshot", image);
         try (FileOutputStream out = new FileOutputStream(new File(context.getCacheDir(), "miugram-empty-login.png"))) {
