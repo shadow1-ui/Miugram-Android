@@ -117,7 +117,11 @@ android {
     productFlavors {
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                if (System.getenv('MIUGRAM_EMULATOR_ONLY') == '1') {
+                    abiFilters "x86_64"
+                } else {
+                    abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                }
             }
             ext {
                 abiVersionCode = 9
@@ -138,6 +142,10 @@ android {
     }
 
     variantFilter { variant ->
+        // Never accidentally create a release with the test-only ABI restriction.
+        if (System.getenv('MIUGRAM_EMULATOR_ONLY') == '1' && variant.buildType.name != 'debug') {
+            setIgnore(true)
+        }
         def names = variant.flavors*.name
         if (variant.buildType.name != "release" && !names.contains("afat")) {
             setIgnore(true)

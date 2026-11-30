@@ -47,6 +47,7 @@ jobs:
           MIUGRAM_TELEGRAM_API_HASH: ${{ secrets.MIUGRAM_TELEGRAM_API_HASH }}
           MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
           MIUGRAM_ANDROID_FIREBASE_CONFIG_B64: ${{ secrets.MIUGRAM_ANDROID_FIREBASE_CONFIG_B64 }}
+          MIUGRAM_EMULATOR_ONLY: '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -87,6 +88,11 @@ jobs:
           done
           apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
           test -f "$apk"
+          # This disposable CI APK is x86_64-only, never a distributable APK.
+          unzip -Z1 "$apk" | grep -q '^lib/x86_64/'
+          if unzip -Z1 "$apk" | grep '^lib/' | grep -v '^lib/x86_64/'; then
+            echo 'Unexpected ABI in emulator-only APK' >&2; exit 1
+          fi
           package=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")
           test "$package" = "$MIUGRAM_ANDROID_APPLICATION_ID.web"
           "$adb" install -r "$apk"

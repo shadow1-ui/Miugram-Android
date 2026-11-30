@@ -172,6 +172,10 @@ android {
 
     buildTypes {
         debug {
+            // Emulator smoke tests only need x86_64. Release configurations remain unchanged.
+            if (System.getenv('MIUGRAM_EMULATOR_ONLY') == '1') {
+                ndk { abiFilters 'x86_64' }
+            }
             jniDebuggable true
             shrinkResources false
             multiDexEnabled true
