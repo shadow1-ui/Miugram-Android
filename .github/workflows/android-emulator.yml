@@ -89,7 +89,7 @@ jobs:
           apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
           test -f "$apk"
           # This disposable CI APK is x86_64-only, never a distributable APK.
-          unzip -Z1 "$apk" | grep -q '^lib/x86_64/'
+          unzip -Z1 "$apk" | grep '^lib/x86_64/' >/dev/null
           if unzip -Z1 "$apk" | grep '^lib/' | grep -v '^lib/x86_64/'; then
             echo 'Unexpected ABI in emulator-only APK' >&2; exit 1
           fi
