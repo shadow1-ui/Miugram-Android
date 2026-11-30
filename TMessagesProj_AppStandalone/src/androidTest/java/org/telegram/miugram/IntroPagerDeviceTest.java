@@ -102,8 +102,8 @@ public class IntroPagerDeviceTest {
         }));
         int[] location = new int[2];
         inst.runOnMainSync(() -> pager.getLocationOnScreen(location));
-        int x1 = location[0] + pager.getWidth() * 3 / 4;
-        int x2 = location[0] + pager.getWidth() / 4;
+        int x1 = location[0] + pager.getWidth() * 9 / 10;
+        int x2 = location[0] + pager.getWidth() / 10;
         int y = location[1] + pager.getHeight() * 3 / 5;
         gesture(inst, x1, x2, y);
         assertEquals("A real left swipe should advance one page; pager observed "
