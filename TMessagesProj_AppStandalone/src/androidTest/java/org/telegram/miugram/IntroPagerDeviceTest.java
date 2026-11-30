@@ -54,9 +54,13 @@ public class IntroPagerDeviceTest {
     @Test public void renderAllPagesAndCheckRealSwipe() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
-        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-        assertNotNull("Launcher intent", intent);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        // The launcher resolves to an activity-alias. Instrumentation waits for
+        // the concrete activity class, so starting the alias can time out even
+        // though LaunchActivity itself is visible.
+        Intent intent = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(context.getPackageName(), "org.telegram.ui.LaunchActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Activity activity = inst.startActivitySync(intent);
         inst.waitForIdleSync();
         SystemClock.sleep(2500);

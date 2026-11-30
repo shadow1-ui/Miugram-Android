@@ -179,7 +179,10 @@ jobs:
           for page in 01 02 03 04 05 06; do
             "$adb" exec-out run-as "$package" cat "cache/miugram-intro-pages/$page.png" \
               > "$RUNNER_TEMP/miugram-intro-programmatic/$page.png" 2>/dev/null || true
-            if [[ ! -s "$RUNNER_TEMP/miugram-intro-programmatic/$page.png" ]]; then
+            # adb may return a textual 'No such file' message with success;
+            # retain only actual PNG files, never error text as screenshots.
+            if ! python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); sys.exit(0 if p.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")) else 1)' \
+                "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"; then
               rm -f "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"
             fi
           done
