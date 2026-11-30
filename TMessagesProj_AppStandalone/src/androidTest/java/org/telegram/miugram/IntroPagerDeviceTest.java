@@ -13,6 +13,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import androidx.viewpager.widget.ViewPager;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -47,25 +49,30 @@ public class IntroPagerDeviceTest {
         }
         event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x2, y, 0);
         inst.sendPointerSync(event); event.recycle();
-        inst.waitForIdleSync();
         SystemClock.sleep(1200);
     }
 
     @Test public void renderAllPagesAndCheckRealSwipe() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
-        // The launcher resolves to an activity-alias. Instrumentation waits for
-        // the concrete activity class, so starting the alias can time out even
-        // though LaunchActivity itself is visible.
+        // Launch asynchronously: the welcome screen continuously animates and
+        // startActivitySync waits for an idle message queue that may never occur.
         Intent intent = new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(context.getPackageName(), "org.telegram.ui.LaunchActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        Activity activity = inst.startActivitySync(intent);
-        inst.waitForIdleSync();
-        SystemClock.sleep(2500);
+        context.startActivity(intent);
         AtomicReference<ViewPager> pagerRef = new AtomicReference<>();
-        inst.runOnMainSync(() -> pagerRef.set(findPager(activity.getWindow().getDecorView())));
+        long deadline = SystemClock.uptimeMillis() + 30000;
+        while (pagerRef.get() == null && SystemClock.uptimeMillis() < deadline) {
+            inst.runOnMainSync(() -> {
+                for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                    ViewPager found = findPager(activity.getWindow().getDecorView());
+                    if (found != null) { pagerRef.set(found); break; }
+                }
+            });
+            if (pagerRef.get() == null) SystemClock.sleep(200);
+        }
         ViewPager pager = pagerRef.get();
         assertNotNull("The welcome pager must be present on a fresh install", pager);
         assertNotNull(pager.getAdapter());
@@ -75,7 +82,6 @@ public class IntroPagerDeviceTest {
         for (int page = 0; page < 6; page++) {
             final int selected = page;
             inst.runOnMainSync(() -> pager.setCurrentItem(selected, false));
-            inst.waitForIdleSync();
             SystemClock.sleep(650);
             assertEquals("Programmatic page selection", page, pager.getCurrentItem());
             Bitmap bitmap = inst.getUiAutomation().takeScreenshot();
@@ -85,7 +91,7 @@ public class IntroPagerDeviceTest {
             } finally { bitmap.recycle(); }
         }
         inst.runOnMainSync(() -> pager.setCurrentItem(0, false));
-        inst.waitForIdleSync();
+        SystemClock.sleep(500);
         int[] location = new int[2];
         inst.runOnMainSync(() -> pager.getLocationOnScreen(location));
         int x1 = location[0] + pager.getWidth() * 3 / 4;
