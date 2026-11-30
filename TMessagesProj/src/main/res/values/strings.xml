@@ -11702,4 +11702,8 @@
     <string name="MiugramIconSleep">Sleeping cat</string>
     <string name="MiugramIconEars">Cat ears</string>
     <string name="MiugramIconEnvelope">Cat &amp; envelope</string>
+    <string name="MiugramCopyUserId">Copy user ID</string>
+    <string name="MiugramUserIdNotLink">The ID is not a profile link</string>
+    <string name="MiugramUserIdCopied">User ID copied</string>
+    <string name="MiugramUsernameAction">Username actions</string>
 </resources>

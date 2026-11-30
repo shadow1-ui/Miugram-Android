@@ -286,4 +286,8 @@
     <string name="MiugramIconSleep">Спящий котик</string>
     <string name="MiugramIconEars">Кошачьи ушки</string>
     <string name="MiugramIconEnvelope">Котик в конверте</string>
+    <string name="MiugramCopyUserId">Копировать ID пользователя</string>
+    <string name="MiugramUserIdNotLink">ID не является ссылкой на профиль</string>
+    <string name="MiugramUserIdCopied">ID пользователя скопирован</string>
+    <string name="MiugramUsernameAction">Действия с именем пользователя</string>
 </resources>
