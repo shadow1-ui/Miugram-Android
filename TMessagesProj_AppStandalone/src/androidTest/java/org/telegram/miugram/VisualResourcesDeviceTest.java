@@ -2,7 +2,9 @@ package org.telegram.miugram;
 
 import static org.junit.Assert.*;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -10,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -18,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.SettingsActivity;
 import org.telegram.ui.Cells.ThemePreviewMessagesCell;
@@ -65,17 +69,26 @@ public class VisualResourcesDeviceTest {
 
     @Test public void renderSyntheticChatPreview() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        // Message cells initialize their content only after attachment to a real window.
+        Intent intent = new Intent(context, LaunchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            ThemePreviewMessagesCell preview = null;
+            FrameLayout host = activity.findViewById(android.R.id.content);
             try {
                 Theme.createChatResources(context, false);
-                ThemePreviewMessagesCell preview = new ThemePreviewMessagesCell(context, null, 0);
+                preview = new ThemePreviewMessagesCell(activity, null, 0);
                 preview.customAnimation = true;
                 preview.setOverrideBackground(new ColorDrawable(Theme.getColor(Theme.key_chat_wallpaper)));
+                host.addView(preview, new FrameLayout.LayoutParams(AndroidUtilities.dp(360), AndroidUtilities.dp(380)));
+                assertTrue("Preview must be attached before measuring messages", preview.isAttachedToWindow());
                 int width = AndroidUtilities.dp(360);
                 preview.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(380), View.MeasureSpec.AT_MOST));
                 int height = preview.getMeasuredHeight();
-                assertTrue("Preview must contain both synthetic messages", height >= AndroidUtilities.dp(90));
+                assertEquals("Preview must contain two synthetic messages", 2, preview.getChildCount());
+                assertTrue("Synthetic messages must have a visible height: " + height, height >= AndroidUtilities.dp(90));
                 preview.layout(0, 0, width, height);
                 Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
                 preview.draw(new Canvas(image));
@@ -85,6 +98,8 @@ public class VisualResourcesDeviceTest {
                 image.recycle();
             } catch (Exception e) {
                 throw new AssertionError("Could not render synthetic chat preview", e);
+            } finally {
+                if (preview != null) host.removeView(preview);
             }
         });
     }
