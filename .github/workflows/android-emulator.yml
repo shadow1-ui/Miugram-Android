@@ -126,14 +126,15 @@ jobs:
           # Optional synthetic chat preview, on a separate fresh theme state; failure is
           # surfaced as a warning and does not change the core smoke-test result.
           "$adb" shell pm clear "$package" >/dev/null
-          "$adb" shell am instrument -w -e class org.telegram.miugram.ChatPreviewDeviceTest \
-            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/chat-preview-test.log"
-          if grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/chat-preview-test.log" && \
-             ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/chat-preview-test.log"; then
-            "$adb" exec-out run-as "$package" cat cache/miugram-chat-preview.png > "$RUNNER_TEMP/miugram-chat-preview.png"
-            test -s "$RUNNER_TEMP/miugram-chat-preview.png"
+          if "$adb" shell am instrument -w -e class org.telegram.miugram.ChatPreviewDeviceTest \
+              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/chat-preview-test.log" && \
+              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/chat-preview-test.log" && \
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/chat-preview-test.log" && \
+              "$adb" exec-out run-as "$package" cat cache/miugram-chat-preview.png > "$RUNNER_TEMP/miugram-chat-preview.png" && \
+              test -s "$RUNNER_TEMP/miugram-chat-preview.png"; then
             echo 'Synthetic chat preview generated; not a test of a real conversation.'
           else
+            rm -f "$RUNNER_TEMP/miugram-chat-preview.png"
             echo '::warning::Experimental synthetic chat preview failed; real chat appearance is not verified.'
           fi
           echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
