@@ -110,6 +110,23 @@ jobs:
           "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
           "$adb" shell cat /sdcard/miugram-window.xml | grep -q 'Miugram'
           "$adb" shell rm /sdcard/miugram-window.xml
+          # Record every logged-out introduction page for visual review. Swipes
+          # stay above the sign-in button and never enter account information.
+          dimensions=$("$adb" shell wm size | tr -d '\r' | tail -1 | grep -oE '[0-9]+x[0-9]+')
+          width=${dimensions%x*}; height=${dimensions#*x}
+          x_left=$((width / 5)); x_right=$((width * 4 / 5)); y_middle=$((height / 2))
+          mkdir -p "$RUNNER_TEMP/miugram-intro-pages"
+          cp "$RUNNER_TEMP/miugram-login-preview.png" "$RUNNER_TEMP/miugram-intro-pages/01.png"
+          for page in 02 03 04 05 06; do
+            "$adb" shell input swipe "$x_right" "$y_middle" "$x_left" "$y_middle" 350
+            sleep 2
+            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-pages/$page.png"
+            test -s "$RUNNER_TEMP/miugram-intro-pages/$page.png"
+          done
+          for page in 1 2 3 4 5; do
+            "$adb" shell input swipe "$x_left" "$y_middle" "$x_right" "$y_middle" 350
+            sleep 1
+          done
           test_apk=$(find TMessagesProj_AppStandalone/build/outputs/apk/androidTest/afat/debug -name '*.apk' -print -quit)
           test -n "$test_apk"
           "$adb" install -r "$test_apk"
@@ -154,5 +171,6 @@ jobs:
             ${{ runner.temp }}/miugram-settings-preview.png
             ${{ runner.temp }}/miugram-chat-preview.png
             ${{ runner.temp }}/chat-preview-test.log
+            ${{ runner.temp }}/miugram-intro-pages/*.png
           if-no-files-found: warn
           retention-days: 3
