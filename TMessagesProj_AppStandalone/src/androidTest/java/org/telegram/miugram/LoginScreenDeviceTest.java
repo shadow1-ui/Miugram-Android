@@ -75,6 +75,27 @@ public class LoginScreenDeviceTest {
         return false;
     }
 
+    // Android's permission controller can localize button text independently
+    // of the app. Match only its known deny-button resource, never an allow button.
+    private static boolean systemPermissionDeny(Instrumentation inst, boolean click) {
+        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+        if (root == null || root.getPackageName() == null) return false;
+        String owner = root.getPackageName().toString();
+        if (!"com.android.permissioncontroller".equals(owner)
+                && !"com.google.android.permissioncontroller".equals(owner)) return false;
+        for (String id : new String[]{"com.android.permissioncontroller:id/permission_deny_button",
+                "com.google.android.permissioncontroller:id/permission_deny_button"}) {
+            for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByViewId(id)) {
+                if (!node.isVisibleToUser()) continue;
+                if (!click) return true;
+                for (AccessibilityNodeInfo target = node; target != null; target = target.getParent()) {
+                    if (target.isClickable() && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean hasText(Instrumentation inst, String text) {
         AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
         if (root == null) return false;
@@ -195,13 +216,13 @@ public class LoginScreenDeviceTest {
             if (hasText(inst, rationale)) {
                 if (clickText(inst, proceed)) rationaleClicks++;
             } else {
-                if (clickText(inst, "Don't allow")) denialClicks++;
+                if (systemPermissionDeny(inst, true)) denialClicks++;
             }
         }
         Log.i("MiugramLoginTest", "rationaleClicks=" + rationaleClicks + " denialClicks=" + denialClicks);
         logWindowState(inst, context, "after_permission_dialogs");
         assertFalse("Permission rationale is still visible", hasText(inst, rationale));
-        assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
+        assertFalse("System permission dialog is still visible", systemPermissionDeny(inst, false));
         assertEquals("Phone state permission must remain denied", PackageManager.PERMISSION_DENIED,
                 context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE));
         assertEquals("Phone number permission must remain denied", PackageManager.PERMISSION_DENIED,
