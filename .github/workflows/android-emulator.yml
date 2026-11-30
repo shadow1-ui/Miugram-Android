@@ -186,6 +186,14 @@ jobs:
               rm -f "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"
             fi
           done
+          # Screenshot-based regression for motif colors. Missing captures are not
+          # a pass; report the check as unverified without masking a valid smoke test.
+          if [[ -s "$RUNNER_TEMP/miugram-intro-programmatic/03.png" && -s "$RUNNER_TEMP/miugram-intro-programmatic/06.png" ]]; then
+            "$RUNNER_TEMP/miugram-visual-env/bin/python" miugram/check_intro_palette.py \
+              "$RUNNER_TEMP/miugram-intro-programmatic/03.png" "$RUNNER_TEMP/miugram-intro-programmatic/06.png"
+          else
+            echo '::warning::Intro palette image check could not run; captures are missing.'
+          fi
           "$adb" exec-out run-as "$package" cat cache/miugram-settings-preview.png > "$RUNNER_TEMP/miugram-settings-preview.png"
           test -s "$RUNNER_TEMP/miugram-settings-preview.png"
           # Simulate an existing explicit choice with no Miugram migration marker.
