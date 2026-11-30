@@ -38,6 +38,12 @@ public class IntroPagerDeviceTest {
         return null;
     }
 
+    private static int currentPage(Instrumentation inst, ViewPager pager) {
+        AtomicInteger result = new AtomicInteger(-1);
+        inst.runOnMainSync(() -> result.set(pager.getCurrentItem()));
+        return result.get();
+    }
+
     private static void gesture(Instrumentation inst, int x1, int x2, int y) {
         long down = SystemClock.uptimeMillis();
         MotionEvent event = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x1, y, 0);
@@ -84,7 +90,7 @@ public class IntroPagerDeviceTest {
             final int selected = page;
             inst.runOnMainSync(() -> pager.setCurrentItem(selected, false));
             SystemClock.sleep(650);
-            assertEquals("Programmatic page selection", page, pager.getCurrentItem());
+            assertEquals("Programmatic page selection", page, currentPage(inst, pager));
             Bitmap bitmap = inst.getUiAutomation().takeScreenshot();
             assertNotNull("Screen capture", bitmap);
             try (FileOutputStream stream = new FileOutputStream(new File(output, String.format(java.util.Locale.US, "%02d.png", page + 1)))) {
@@ -107,8 +113,8 @@ public class IntroPagerDeviceTest {
         int y = location[1] + pager.getHeight() * 3 / 5;
         gesture(inst, x1, x2, y);
         assertEquals("A real left swipe should advance one page; pager observed "
-                + touchCount.get() + " events and " + downCount.get() + " downs", 1, pager.getCurrentItem());
+                + touchCount.get() + " events and " + downCount.get() + " downs", 1, currentPage(inst, pager));
         gesture(inst, x2, x1, y);
-        assertEquals("A real right swipe should return to the first page", 0, pager.getCurrentItem());
+        assertEquals("A real right swipe should return to the first page", 0, currentPage(inst, pager));
     }
 }
