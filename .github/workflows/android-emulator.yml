@@ -144,9 +144,9 @@ jobs:
             "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
             "$adb" shell cat /sdcard/miugram-window.xml > "$RUNNER_TEMP/miugram-intro-page-debug.xml"
             if ! grep -Fq "text=\"${titles[$idx]}\"" "$RUNNER_TEMP/miugram-intro-page-debug.xml"; then
-              echo '::warning::Welcome-page swipe did not reach the expected page; extra screenshots are discarded.'
+              echo "::warning::Welcome-page swipe did not reach page $page (${titles[$idx]}); the unverified screenshot is discarded."
               cp "$RUNNER_TEMP/miugram-intro-pages/$page.png" "$RUNNER_TEMP/miugram-intro-failed-gesture.png"
-              rm -f "$RUNNER_TEMP/miugram-intro-pages/0"[2-6].png
+              rm -f "$RUNNER_TEMP/miugram-intro-pages/$page.png"
               pager_ok=0
               break
             fi

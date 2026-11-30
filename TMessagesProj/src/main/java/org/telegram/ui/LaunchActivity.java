@@ -7697,6 +7697,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                 darkThemeView.setVisibility(View.VISIBLE);
                             }
                             DialogsActivity.switchingTheme = false;
+                            // A theme may finish applying after the reveal's first
+                            // navbar update. Recheck when the reveal has settled.
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (!isNavigationBarColorFrozen) {
+                                    checkSystemBarColors(false, true);
+                                }
+                            }, 100);
                         }
                     });
                     if (rippleAbove != null) {
