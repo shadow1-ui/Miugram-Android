@@ -10,6 +10,8 @@ import android.graphics.Bitmap;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.util.List;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -55,6 +57,28 @@ public class LoginScreenDeviceTest {
         return found.get();
     }
 
+    private static boolean clickText(Instrumentation inst, String text) {
+        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+        if (root == null) return false;
+        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
+        for (AccessibilityNodeInfo node : nodes) {
+            if (!node.isVisibleToUser()) continue;
+            for (AccessibilityNodeInfo target = node; target != null; target = target.getParent()) {
+                if (target.isClickable() && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasText(Instrumentation inst, String text) {
+        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+        if (root == null) return false;
+        for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(text)) {
+            if (node.isVisibleToUser()) return true;
+        }
+        return false;
+    }
+
     @Test public void welcomeOpensEmptyLoginScreen() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
@@ -67,7 +91,21 @@ public class LoginScreenDeviceTest {
         inst.runOnMainSync(start::performClick);
         View field = awaitView(inst, true);
         assertNotNull("The login form must present an editable field", field);
-        SystemClock.sleep(1500); // Let the native screen transition finish.
+        SystemClock.sleep(1500);
+        // An Android emulator may have a virtual SIM, causing a rationale and
+        // one or more platform permission dialogs. Decline in this disposable
+        // test; never read a number or submit the login form.
+        if (hasText(inst, "Continue")) {
+            assertTrue("The permission rationale must be actionable", clickText(inst, "Continue"));
+            for (int i = 0; i < 12; i++) {
+                SystemClock.sleep(500);
+                clickText(inst, "Don't allow");
+            }
+        }
+        SystemClock.sleep(2000); // Let the native transition finish.
+        assertFalse("Permission rationale is still visible", hasText(inst, "Continue"));
+        assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
+        assertNotNull("Login field remains visible after the dialog", awaitView(inst, true));
         Bitmap image = inst.getUiAutomation().takeScreenshot();
         assertNotNull("Login screenshot", image);
         try (FileOutputStream out = new FileOutputStream(new File(context.getCacheDir(), "miugram-empty-login.png"))) {

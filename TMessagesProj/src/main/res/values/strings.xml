@@ -4212,6 +4212,7 @@
     <string name="ViewChannelStats">View Channel Stats</string>
     <string name="ViewMessageStatistic">Message Statistic</string>
     <string name="ViewMessage">Open Message</string>
+    <string name="MiugramAllowFillNumber">Allow Miugram to access phone information and your phone number to try to fill in the number automatically.</string>
     <string name="MiugramIntroTitle">Miugram</string>
     <string name="MiugramIntroFastTitle">Messaging</string>
     <string name="MiugramIntroCloudTitle">Cloud chats</string>

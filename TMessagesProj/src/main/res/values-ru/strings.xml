@@ -209,6 +209,7 @@
     <string name="CheckYourNewEmailSubtitle">Введите код, который пришёл на указанный Вами адрес %1$s.</string>
     <string name="LoginOrSingInWithGoogle">или</string>
     <!--Intro view-->
+    <string name="MiugramAllowFillNumber">Разрешите Miugram доступ к сведениям о телефоне и номеру, чтобы попробовать заполнить номер автоматически.</string>
     <string name="MiugramIntroTitle">Miugram</string>
     <string name="MiugramIntroFastTitle">Общение</string>
     <string name="MiugramIntroCloudTitle">Облачные чаты</string>
