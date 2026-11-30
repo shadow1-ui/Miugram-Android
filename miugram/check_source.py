@@ -46,6 +46,9 @@ for foreground, background in (
 with (root / 'TMessagesProj/src/main/res/drawable-nodpi/miugram_intro.png').open('rb') as f:
     intro_header = f.read(24)
 assert intro_header[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', intro_header[16:24]) == (512, 512)
+# White setting glyphs remain distinguishable against both gradient endpoints.
+for background in (0xff7d5c69, 0xff5c414f):
+    assert (luminance(0xffffffff) + .05) / (luminance(background) + .05) >= 3.0
 # Verify all four adaptive layers and both APK variants' legacy sizes.
 lib = root / 'TMessagesProj/src/main/res'
 standalone = root / 'TMessagesProj_AppStandalone/src/main/res'
@@ -71,13 +74,14 @@ for lang in ('values', 'values-ru'):
     xml = ET.parse(lib / lang / 'strings.xml').getroot()
     for key in ('MiugramIconPlane','MiugramIconSleep','MiugramIconEars','MiugramIconEnvelope'):
         assert len(xml.findall(f"string[@name='{key}']")) == 1, (lang, key)
-for name in ('msg_search','msg_calls','msg_settings','msg_info','msg_gallery','msg_link2','msg_pin'):
+for name in ('msg_search','msg_calls','msg_settings','msg_info','msg_gallery','msg_link2','msg_pin','msg_edit','msg_copy','msg_share','msg_delete','msg_archive','msg_unarchive','msg_mute','msg_unmute','msg_videocall','msg_input_attach2','msg_markread','settings_account','settings_chat','settings_privacy','settings_sounds','settings_data','settings_folders','settings_devices','settings_power','settings_language','settings_features'):
     path = lib / 'drawable' / f'{name}.xml'
     vector = ET.parse(path).getroot()
     ns = '{http://schemas.android.com/apk/res/android}'
     assert vector.tag == 'vector' and vector.get(ns + 'width') == '24dp' and vector.get(ns + 'height') == '24dp', path
     assert vector.findall('path'), path
     assert not list(lib.glob(f'drawable-*/{name}.webp')), name
+    assert not list(lib.glob(f'drawable-*/{name}.png')), name
 for path in lib.glob('values*/strings.xml'):
     xml = ET.parse(path).getroot()
     for entry in xml.findall("string[@name='AppName']"):

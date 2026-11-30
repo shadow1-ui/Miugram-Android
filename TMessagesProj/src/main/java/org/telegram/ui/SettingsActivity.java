@@ -1307,6 +1307,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView valueView;
         private final boolean mini;
         private boolean hasBackground = true;
+        private int originalIconColorTop, originalIconColorBottom;
 
         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, false);
@@ -1357,6 +1358,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            boolean miugram = Theme.getCurrentTheme() != null && "Miugram".equals(Theme.getCurrentTheme().getKey());
+            iconBackground.setColor(miugram && hasBackground ? 0xff7d5c69 : originalIconColorTop,
+                    miugram && hasBackground ? 0xff5c414f : originalIconColorBottom);
+            iconLayout.invalidate();
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
@@ -1378,7 +1383,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconBackground.setColor(iconColorTop, iconColorBottom);
+            originalIconColorTop = iconColorTop;
+            originalIconColorBottom = iconColorBottom;
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);

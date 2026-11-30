@@ -8,12 +8,19 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.widget.LinearLayout;
+import java.io.File;
+import java.io.FileOutputStream;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.SettingsActivity;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
 
 /** Runs on an empty emulator only; it does not test messaging or login. */
 @RunWith(AndroidJUnit4.class)
@@ -22,9 +29,41 @@ public class VisualResourcesDeviceTest {
         assertEquals("Miugram", Theme.getCurrentTheme().getKey());
     }
 
+    @Test public void renderSyntheticSettingsPreview() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                LinearLayout root = new LinearLayout(context);
+                root.setOrientation(LinearLayout.VERTICAL);
+                root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                int[] icons = {R.drawable.settings_account, R.drawable.settings_chat, R.drawable.settings_privacy};
+                String[] titles = {"Аккаунт", "Чаты", "Конфиденциальность"};
+                String[] subtitles = {"Имя и номер телефона", "Оформление и фон", "Безопасность аккаунта"};
+                for (int i = 0; i < icons.length; i++) {
+                    SettingsActivity.SettingCell cell = new SettingsActivity.SettingCell(context, null);
+                    cell.set(0xff55aaff, 0xff2255dd, icons[i], titles[i], subtitles[i], null);
+                    root.addView(cell, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(60)));
+                }
+                int width = AndroidUtilities.dp(360), height = AndroidUtilities.dp(180);
+                root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, width, height);
+                Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                root.draw(new Canvas(image));
+                File out = new File(context.getCacheDir(), "miugram-settings-preview.png");
+                try (FileOutputStream stream = new FileOutputStream(out)) {
+                    assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, stream));
+                }
+                image.recycle();
+            } catch (Exception e) {
+                throw new AssertionError("Could not render synthetic settings preview", e);
+            }
+        });
+    }
+
     @Test public void interfaceVectorsLoadAndTint() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin"};
+        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin", "msg_edit", "msg_copy", "msg_share", "msg_delete", "msg_archive", "msg_unarchive", "msg_mute", "msg_unmute", "msg_videocall", "msg_input_attach2", "msg_markread", "settings_account", "settings_chat", "settings_privacy", "settings_sounds", "settings_data", "settings_folders", "settings_devices", "settings_power", "settings_language", "settings_features"};
         for (String name : names) {
             int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
             assertNotEquals(name, 0, id);

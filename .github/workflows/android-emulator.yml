@@ -111,11 +111,26 @@ jobs:
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/visual-resources-test.log"
           grep -Eq '^OK \([0-9]+ tests?\)' "$RUNNER_TEMP/visual-resources-test.log"
           if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/visual-resources-test.log"; then exit 1; fi
-          echo 'Startup and visual-resource smoke tests passed. Login, messaging, remaining UI and release are not verified.'
-      - name: Upload logged-out login preview only
+          "$adb" exec-out run-as "$package" cat cache/miugram-settings-preview.png > "$RUNNER_TEMP/miugram-settings-preview.png"
+          test -s "$RUNNER_TEMP/miugram-settings-preview.png"
+          # Simulate an existing explicit choice with no Miugram migration marker.
+          "$adb" shell am force-stop "$package"
+          printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Blue</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/old-theme.xml"
+          "$adb" shell run-as "$package" tee shared_prefs/mainconfig.xml < "$RUNNER_TEMP/old-theme.xml" >/dev/null
+          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
+          sleep 12
+          "$adb" shell am instrument -w -e class org.telegram.miugram.ThemeMigrationDeviceTest \
+            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/theme-migration-test.log"
+          grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/theme-migration-test.log"
+          if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/theme-migration-test.log"; then exit 1; fi
+          echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
+      - name: Upload logged-out and synthetic previews only
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: miugram-android-login-preview-not-a-release
-          path: ${{ runner.temp }}/miugram-login-preview.png
-          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/miugram-login-preview.png
+            ${{ runner.temp }}/miugram-settings-preview.png
+          if-no-files-found: warn
           retention-days: 3
