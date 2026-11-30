@@ -365,7 +365,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 super.onDraw(canvas);
                 AndroidUtilities.rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                 cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, getMeasuredHeight() / 2f, null);
-                invalidate();
+                // A subtle highlight does not need a full-refresh-rate loop.
+                // Stop scheduling frames when the view is no longer visible.
+                if (isShown()) {
+                    postInvalidateDelayed(33);
+                }
             }
 
             @Override
