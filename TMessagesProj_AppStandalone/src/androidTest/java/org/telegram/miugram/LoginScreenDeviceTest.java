@@ -118,6 +118,35 @@ public class LoginScreenDeviceTest {
         assertTrue("Phone-number field must be empty before saving a screenshot", empty.get());
     }
 
+    private static int countEditTexts(View view, boolean shownOnly) {
+        int count = view instanceof EditText && (!shownOnly || view.isShown()) ? 1 : 0;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                count += countEditTexts(group.getChildAt(i), shownOnly);
+            }
+        }
+        return count;
+    }
+
+    /** Diagnostic counts only: never print field contents or accessibility text. */
+    private static void logWindowState(Instrumentation inst, Context context, String stageName) {
+        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+        String active = root == null ? "none" : root.getPackageName() != null
+                && context.getPackageName().contentEquals(root.getPackageName()) ? "app" : "other";
+        System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC " + stageName + " active=" + active);
+        inst.runOnMainSync(() -> {
+            for (Stage stage : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED}) {
+                for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)) {
+                    View decor = activity.getWindow().getDecorView();
+                    System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC stage=" + stage
+                            + " editable=" + countEditTexts(decor, false)
+                            + " shownEditable=" + countEditTexts(decor, true));
+                }
+            }
+        });
+    }
+
     @Test public void welcomeOpensEmptyLoginScreen() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
@@ -135,21 +164,26 @@ public class LoginScreenDeviceTest {
         // once, and identify the rationale by its message, not a generic button.
         final String rationale = LocaleController.getString(R.string.MiugramAllowFillNumber);
         final String proceed = LocaleController.getString(R.string.Continue);
+        int rationaleClicks = 0, denialClicks = 0;
         for (int i = 0; i < 20; i++) {
             SystemClock.sleep(500);
             if (hasText(inst, rationale)) {
-                clickText(inst, proceed);
+                if (clickText(inst, proceed)) rationaleClicks++;
             } else {
-                clickText(inst, "Don't allow");
+                if (clickText(inst, "Don't allow")) denialClicks++;
             }
         }
+        System.out.println("MIUGRAM_LOGIN_DIAGNOSTIC rationaleClicks=" + rationaleClicks + " denialClicks=" + denialClicks);
+        logWindowState(inst, context, "after_permission_dialogs");
         assertFalse("Permission rationale is still visible", hasText(inst, rationale));
         assertFalse("System permission dialog is still visible", hasText(inst, "Don't allow"));
         assertEquals("Phone state permission must remain denied", PackageManager.PERMISSION_DENIED,
                 context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE));
         assertEquals("Phone number permission must remain denied", PackageManager.PERMISSION_DENIED,
                 context.checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS));
-        assertNotNull("Login field remains visible after the dialog", awaitView(inst, true));
+        View visibleField = awaitView(inst, true);
+        if (visibleField == null) logWindowState(inst, context, "login_field_missing");
+        assertNotNull("Login field remains visible after the dialog", visibleField);
         // A visible EditText in the app does not prove the active window is the
         // app: a system permission dialog can obscure the form above it.
         AccessibilityNodeInfo active = inst.getUiAutomation().getRootInActiveWindow();
