@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build-and-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +40,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' \
-            'cmake;3.22.1' 'platform-tools'
+            'cmake;3.22.1' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
       - name: Build experimental APK for phones
         env:
           MIUGRAM_TELEGRAM_API_ID: ${{ secrets.MIUGRAM_TELEGRAM_API_ID }}
@@ -69,13 +69,44 @@ jobs:
           done
           apk=TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk
           test -s "$apk"
-          for abi in arm64-v8a armeabi-v7a x86 x86_64; do unzip -Z1 "$apk" | grep -q "^lib/$abi/" || { echo "Missing ABI $abi"; exit 1; }; done
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-file-list.txt"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do grep -q "^lib/$abi/" "$RUNNER_TEMP/apk-file-list.txt" || { echo "Missing ABI $abi"; exit 1; }; done
           package=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")
           test "$package" = "$MIUGRAM_ANDROID_APPLICATION_ID.web"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
           mkdir -p "$RUNNER_TEMP/miugram-android-test"
           cp "$apk" "$RUNNER_TEMP/miugram-android-test/Miugram-Android-TEST-debug.apk"
           sha256sum "$RUNNER_TEMP/miugram-android-test/"*.apk
+      - name: Smoke-test the actual APK on a clean emulator
+        env:
+          MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/miugram-avd-home"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name miugram --device pixel_2 --path "$ANDROID_AVD_HOME/miugram.avd" --package 'system-images;android-35;google_apis;x86_64' < /dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd miugram -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 180s "$adb" wait-for-device
+          for attempt in $(seq 1 180); do
+            [[ $("$adb" shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && break
+            [[ "$attempt" == 180 ]] && { echo 'Emulator boot timed out' >&2; exit 1; }
+            sleep 2
+          done
+          package="$MIUGRAM_ANDROID_APPLICATION_ID.web"
+          "$adb" install -r "$RUNNER_TEMP/miugram-android-test/Miugram-Android-TEST-debug.apk"
+          "$adb" logcat -c
+          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
+          sleep 20
+          pid=$("$adb" shell pidof "$package" | tr -d '\r')
+          test -n "$pid" || { echo 'Application did not remain running' >&2; exit 1; }
+          if "$adb" logcat -d --pid="$pid" -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then echo 'Fatal exception during startup' >&2; exit 1; fi
+          echo 'Fresh-install startup passed. ARM device, real login and chats are unverified.'
       - name: Upload experimental APK (not a release)
         uses: actions/upload-artifact@v4
         with:
