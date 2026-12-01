@@ -168,4 +168,10 @@ assert 'NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.miugram_pro
 for path in (lib / 'values-v31/styles.xml', lib / 'values-night/styles.xml'):
     text = path.read_text()
     assert '@drawable/miugram_splash_icon' in text and '#211f25' in text
+# These real ProfileActivity settings and search icons should not silently fall
+# back to the old bitmap family after an upstream merge.
+profile = (root / 'TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java').read_text()
+for old in ('data','discussion','battery','secret','sticker','language','help','devices','folder','policy','notifications','ask_question'):
+    assert f'R.drawable.msg2_{old}' not in profile, old
+assert ET.parse(lib / 'drawable/miugram_settings_sticker.xml').getroot().findall('path')
 print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')
