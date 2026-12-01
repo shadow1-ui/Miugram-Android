@@ -165,6 +165,8 @@ for name in profile_actions:
 profile = (root / 'TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java').read_text()
 assert 'NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.miugram_profile_unmute' in profile
 assert 'NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.miugram_profile_mute' in profile
+assert 'previousNotificationIcon' in profile and 'ValueAnimator.areAnimatorsEnabled()' in profile
+assert 'R.raw.profile_muting' not in profile and 'R.raw.profile_unmuting' not in profile
 for path in (lib / 'values-v31/styles.xml', lib / 'values-night/styles.xml'):
     text = path.read_text()
     assert '@drawable/miugram_splash_icon' in text and '#211f25' in text

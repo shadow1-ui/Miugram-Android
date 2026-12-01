@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.annotation.SuppressLint;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -19,6 +20,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.text.Layout;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -404,6 +406,14 @@ public class ProfileActionsView extends View {
             canvas.scale(action.iconScale, action.iconScale, action.bounds.centerX(), action.bounds.centerY());
         }
         if (!isAnimatingCallAction || action.key != KEY_CALL) {
+            if (action.previousNotificationIcon != null) {
+                final float progress = action.notificationTransition.set(1f);
+                drawActionDrawable(canvas, action.previousNotificationIcon, alpha * (1f - progress));
+                alpha *= progress;
+                if (progress >= 1f) {
+                    action.previousNotificationIcon = null;
+                }
+            }
             final float outlineAlpha = (1f - useFilledWhiteIcon) * alpha;
             final float filledAlpha = useFilledWhiteIcon * alpha;
             if (action.drawableAnimated != null) {
@@ -638,24 +648,13 @@ public class ProfileActionsView extends View {
     }
 
     private void updateNotification(Action notificationAction, boolean animated) {
-        if (animated) {
-            if (isNotificationsEnabled) {
-                notificationAction.setText(getString(ActionButton.NOTIFICATION_MUTE.title));
-                notificationAction.updateDrawable(
-                    R.raw.profile_unmuting,
-                    ActionButton.NOTIFICATION_MUTE.filledIcon,
-                    ActionButton.NOTIFICATION_MUTE.outlineIcon
-                );
-            } else {
-                notificationAction.setText(getString(ActionButton.NOTIFICATION_UNMUTE.title));
-                notificationAction.updateDrawable(
-                    R.raw.profile_muting,
-                    ActionButton.NOTIFICATION_UNMUTE.filledIcon,
-                    ActionButton.NOTIFICATION_UNMUTE.outlineIcon
-                );
-            }
-        } else {
-            notificationAction.update(isNotificationsEnabled ? ActionButton.NOTIFICATION_MUTE : ActionButton.NOTIFICATION_UNMUTE);
+        final Drawable previous = notificationAction.drawableFilled;
+        final boolean animate = animated && previous != null &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled());
+        notificationAction.update(isNotificationsEnabled ? ActionButton.NOTIFICATION_MUTE : ActionButton.NOTIFICATION_UNMUTE);
+        notificationAction.previousNotificationIcon = animate ? previous : null;
+        if (animate) {
+            notificationAction.notificationTransition.set(0f, true);
         }
     }
 
@@ -964,6 +963,8 @@ public class ProfileActionsView extends View {
         private final Rect bounds = new Rect();
         private Drawable drawableFilled;
         private Drawable drawableOutline;
+        private Drawable previousNotificationIcon;
+        private final AnimatedFloat notificationTransition = new AnimatedFloat(ProfileActionsView.this, 0, 220, CubicBezierInterpolator.DEFAULT);
         private RLottieDrawable drawableAnimated;
         private Text text;
         private float textScale = 1.0f;
@@ -976,6 +977,9 @@ public class ProfileActionsView extends View {
         private void checkBounds() {
             if (drawableAnimated != null) {
                 drawableAnimated.setBounds(bounds);
+            }
+            if (previousNotificationIcon != null) {
+                previousNotificationIcon.setBounds(bounds);
             }
             if (drawableFilled != null) {
                 drawableFilled.setBounds(bounds);
