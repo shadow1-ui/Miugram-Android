@@ -6,6 +6,13 @@ def miugramApplicationId = System.getenv('MIUGRAM_ANDROID_APPLICATION_ID') ?: ''
 if (!(miugramApplicationId ==~ /[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/) || miugramApplicationId.startsWith('org.telegram.')) {
     throw new GradleException('Set MIUGRAM_ANDROID_APPLICATION_ID to an independent Android package name')
 }
+// Optional stable key for experimental debug APK updates. This is separate
+// from the production signing configuration and never changes release builds.
+def miugramTestStorePath = System.getenv('MIUGRAM_TEST_KEYSTORE_PATH')
+def miugramTestStorePassword = System.getenv('MIUGRAM_TEST_KEYSTORE_PASSWORD')
+if (miugramTestStorePath && !miugramTestStorePassword) {
+    throw new GradleException('Test signing password is required when a test keystore is set')
+}
 def miugramStorePath = System.getenv('MIUGRAM_ANDROID_KEYSTORE_PATH')
 def miugramStorePassword = System.getenv('MIUGRAM_ANDROID_KEYSTORE_PASSWORD')
 def miugramKeyAlias = System.getenv('MIUGRAM_ANDROID_KEY_ALIAS')
@@ -63,7 +70,15 @@ android {
     }
 
     signingConfigs {
-        // The Android Gradle plugin generates its own local debug key.
+        // Without a supplied test keystore, AGP keeps its local debug key.
+        debug {
+            if (miugramTestStorePath) {
+                storeFile file(miugramTestStorePath)
+                storePassword miugramTestStorePassword
+                keyAlias 'miugram-test'
+                keyPassword miugramTestStorePassword
+            }
+        }
         release {
             if (miugramStorePath) {
                 storeFile file(miugramStorePath)
