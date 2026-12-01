@@ -4293,7 +4293,7 @@ public class ChatActivity extends BaseFragment implements
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
 
             if (currentUser != null && currentUser.self && chatMode != MODE_SAVED) {
-                savedChatsItem = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.SavedViewAsChats));
+                savedChatsItem = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.miugram_menu_topic, LocaleController.getString(R.string.SavedViewAsChats));
                 savedChatsGap = headerItem.lazilyAddColoredGap();
                 savedChatsItem.setVisibility(getMessagesController().getSavedMessagesController().hasDialogs() ? View.VISIBLE : View.GONE);
                 savedChatsGap.setVisibility(getMessagesController().getSavedMessagesController().hasDialogs() ? View.VISIBLE : View.GONE);
@@ -4402,7 +4402,7 @@ public class ChatActivity extends BaseFragment implements
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
             }
-            translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
+            translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.miugram_menu_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
@@ -4414,7 +4414,7 @@ public class ChatActivity extends BaseFragment implements
                 timeItem2 = headerItem.lazilyAddSubItem(chat_enc_timer, R.drawable.msg_autodelete, LocaleController.getString(R.string.SetTimer));
             }
             if (currentChat != null && !isTopic) {
-                viewAsTopics = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.TopicViewAsTopics));
+                viewAsTopics = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.miugram_menu_topic, LocaleController.getString(R.string.TopicViewAsTopics));
             }
             if (themeDelegate.isThemeChangeAvailable(true)) {
                 headerItem.lazilyAddSubItem(change_colors, R.drawable.msg_background, LocaleController.getString(R.string.SetWallpapers));
@@ -10812,7 +10812,7 @@ public class ChatActivity extends BaseFragment implements
             actionModeViews.add(actionMode.addItemWithWidth(save_to, R.drawable.msg_download, dp(48), LocaleController.getString(R.string.SaveToMusic)));
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
             if (isSavedMessages) {
-                actionModeViews.add(actionMode.addItemWithWidth(tag_message, R.drawable.menu_tag_edit, dp(48), LocaleController.getString(R.string.AccDescrTagMessage)));
+                actionModeViews.add(actionMode.addItemWithWidth(tag_message, R.drawable.miugram_menu_tag_edit, dp(48), LocaleController.getString(R.string.AccDescrTagMessage)));
             }
             actionModeViews.add(actionMode.addItemWithWidth(star, R.drawable.msg_fave, dp(48), LocaleController.getString(R.string.AddToFavorites)));
             actionModeViews.add(actionMode.addItemWithWidth(copy, R.drawable.msg_copy, dp(48), LocaleController.getString(R.string.Copy)));
@@ -20159,7 +20159,7 @@ public class ChatActivity extends BaseFragment implements
             }
             ActionBarMenuItem tagItem = actionBar.createActionMode().getItem(tag_message);
             if (tagItem != null) {
-                tagItem.setIcon(hasReactions ? R.drawable.menu_tag_edit : R.drawable.menu_tag_plus, true);
+                tagItem.setIcon(hasReactions ? R.drawable.miugram_menu_tag_edit : R.drawable.miugram_menu_tag_add, true);
             }
         }
         if (selectionReactionsOverlay != null) {
@@ -40793,7 +40793,7 @@ public class ChatActivity extends BaseFragment implements
                         .add(R.drawable.msg_discussion, getString(R.string.SendMessage), () -> {
                             openDialog(cell, user);
                         })
-                        .addIf(enableMention, R.drawable.msg_mention, getString(R.string.Mention), () -> {
+                        .addIf(enableMention, R.drawable.miugram_menu_mention, getString(R.string.Mention), () -> {
                             appendMention(user);
                         })
                         .addIf(enableSearchMessages, R.drawable.msg_search, getString(R.string.AvatarPreviewSearchMessages), () -> {
@@ -40917,7 +40917,7 @@ public class ChatActivity extends BaseFragment implements
                         .addIf(openChannel, chat.broadcast ? R.drawable.msg_channel : R.drawable.msg_discussion, getString(chat.broadcast ? R.string.OpenChannel2 : R.string.OpenGroup2), () -> {
                             openChat(cell, chat, 0, false);
                         })
-                        .addIf(enableMention, R.drawable.msg_mention, getString(R.string.Mention), () -> {
+                        .addIf(enableMention, R.drawable.miugram_menu_mention, getString(R.string.Mention), () -> {
                             appendMention(chat);
                         })
                         .addIf(enableSearchMessages, R.drawable.msg_search, getString(R.string.AvatarPreviewSearchMessages), () -> {
@@ -41777,7 +41777,7 @@ public class ChatActivity extends BaseFragment implements
                 previewMenu.addView(openChannel);
 
                 ActionBarMenuSubItem joinChannel = new ActionBarMenuSubItem(getParentActivity(), false, false);
-                joinChannel.setTextAndIcon(LocaleController.getString(R.string.ProfileJoinChannel), R.drawable.msg_addbot);
+                joinChannel.setTextAndIcon(LocaleController.getString(R.string.ProfileJoinChannel), R.drawable.miugram_profile_member);
                 joinChannel.setMinimumWidth(160);
                 joinChannel.setOnClickListener(view -> {
                     finishPreviewFragment();
@@ -44911,7 +44911,7 @@ public class ChatActivity extends BaseFragment implements
 
                         final Runnable[] dismiss = new Runnable[1];
                         ActionBarMenuSubItem translateButton = new ActionBarMenuSubItem(getContext(), true, true);
-                        translateButton.setTextAndIcon(LocaleController.getString(R.string.TranslateMessage), R.drawable.msg_translate);
+                        translateButton.setTextAndIcon(LocaleController.getString(R.string.TranslateMessage), R.drawable.miugram_menu_translate);
                         translateButton.setOnClickListener(e2 -> {
                             TranslateAlert2.showAlert(getContext(), this, currentAccount, lang, toLang, text, null, false, null, null);
                             if (dismiss[0] != null) {
@@ -45748,7 +45748,7 @@ public class ChatActivity extends BaseFragment implements
             ItemOptions subOptions = options.makeSwipeback();
             subOptions.add(R.drawable.msg_arrow_back, getString(R.string.Back), options::closeSwipeback);
             subOptions.addGap();
-            subOptions.add(R.drawable.msg_addbot, getString(R.string.CreateNewContact), () -> {
+            subOptions.add(R.drawable.miugram_profile_member, getString(R.string.CreateNewContact), () -> {
                 options.dismiss();
                 NewContactBottomSheet sheet = new NewContactBottomSheet(this, getContext()).setInitialPhoneNumber(phone, false);
                 sheet.show();
@@ -45770,7 +45770,7 @@ public class ChatActivity extends BaseFragment implements
                         FileLog.e(e);
                     }
                 });
-                options.add(R.drawable.msg_calls_regular, getString(R.string.VoiceCallViaCarrier), () -> {
+                options.add(R.drawable.miugram_profile_call, getString(R.string.VoiceCallViaCarrier), () -> {
                     Browser.openUrl(getContext(), "tel:" + phone);
                 });
                 options.add(R.drawable.msg_copy, getString(R.string.CopyNumber), () -> {
@@ -45789,7 +45789,7 @@ public class ChatActivity extends BaseFragment implements
                         VoIPHelper.startCall(user, true, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
                     });
                 }
-                options.add(R.drawable.msg_calls_regular, getString(R.string.VoiceCallViaCarrier), () -> {
+                options.add(R.drawable.miugram_profile_call, getString(R.string.VoiceCallViaCarrier), () -> {
                     Browser.openUrl(getContext(), "tel:" + phone);
                 });
                 options.add(R.drawable.msg_copy, getString(R.string.CopyNumber), () -> {
@@ -46581,12 +46581,12 @@ public class ChatActivity extends BaseFragment implements
                 if (!isThreadChat() && chatMode != MODE_SCHEDULED && primaryMessage != null && primaryMessage.hasReplies() && currentChat.megagroup && primaryMessage.canViewThread()) {
                     items.add(LocaleController.formatPluralString("ViewReplies", primaryMessage.getRepliesCount()));
                     options.add(OPTION_VIEW_REPLIES_OR_THREAD);
-                    icons.add(R.drawable.msg_viewreplies);
+                    icons.add(R.drawable.miugram_menu_replies);
                 }
                 if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && currentChat != null && currentChat.forum && !isTopic && selectedObject.messageOwner != null && selectedObject.messageOwner.reply_to != null && selectedObject.messageOwner.reply_to.forum_topic) {
                     items.add(LocaleController.getString(R.string.ViewInTopic));
                     options.add(OPTION_VIEW_IN_TOPIC);
-                    icons.add(R.drawable.msg_viewintopic);
+                    icons.add(R.drawable.miugram_menu_topic);
                 }
                 if (allowUnpin) {
                     items.add(LocaleController.getString(R.string.UnpinMessage));
@@ -46600,7 +46600,7 @@ public class ChatActivity extends BaseFragment implements
                 if (selectedObject != null && !selectedObject.isEphemeral() && selectedObject.contentType == 0 && ((!TextUtils.isEmpty(selectedObject.getMessageTextToTranslate(groupedMessages, null)) && !selectedObject.isAnimatedEmoji() && !selectedObject.isDice()) || (selectedObject.type == MessageObject.TYPE_ARTICLE && selectedObject.messageOwner != null && selectedObject.messageOwner.rich_message != null && !selectedObject.translated))) {
                     items.add(LocaleController.getString(R.string.TranslateMessage));
                     options.add(OPTION_TRANSLATE);
-                    icons.add(R.drawable.msg_translate);
+                    icons.add(R.drawable.miugram_menu_translate);
                 }
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
@@ -46694,7 +46694,7 @@ public class ChatActivity extends BaseFragment implements
                         items.add(LocaleController.getString(R.string.ViewThread));
                     }
                     options.add(OPTION_VIEW_REPLIES_OR_THREAD);
-                    icons.add(R.drawable.msg_viewreplies);
+                    icons.add(R.drawable.miugram_menu_replies);
                 }
                 if (!isEphemeral && !selectedObject.isSponsored() && chatMode != MODE_SCHEDULED && ChatObject.isChannel(currentChat) && (!ChatObject.isMonoForum(currentChat) || ChatObject.canManageMonoForum(currentAccount, currentChat)) && selectedObject.getDialogId() != mergeDialogId) {
                     items.add(LocaleController.getString(R.string.CopyLink));
@@ -46704,7 +46704,7 @@ public class ChatActivity extends BaseFragment implements
                 if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && currentChat != null && currentChat.forum && !isTopic && selectedObject.messageOwner != null && selectedObject.messageOwner.reply_to != null && selectedObject.messageOwner.reply_to.forum_topic) {
                     items.add(LocaleController.getString(R.string.ViewInTopic));
                     options.add(OPTION_VIEW_IN_TOPIC);
-                    icons.add(R.drawable.msg_viewintopic);
+                    icons.add(R.drawable.miugram_menu_topic);
                 }
                 if (type == 2) {
                     if (chatMode != MODE_SCHEDULED) {
@@ -46762,7 +46762,7 @@ public class ChatActivity extends BaseFragment implements
                                 if (message.canAppendToTodo()) {
                                     items.add(getString(R.string.AddTasks));
                                     options.add(OPTION_ADD_TO_TODO);
-                                    icons.add(R.drawable.msg_addbot);
+                                    icons.add(R.drawable.miugram_profile_member);
                                 }
                             }
                         } else if (selectedObject.isMusic() && !noforwardsOrPaidMedia && !selectedObject.isVoiceOnce() && !selectedObject.isRoundOnce()) {
@@ -46859,11 +46859,11 @@ public class ChatActivity extends BaseFragment implements
                     if (selectedObject.isMask()) {
                         items.add(LocaleController.getString(R.string.AddToMasks));
                         options.add(OPTION_ADD_TO_STICKERS_OR_MASKS);
-                        icons.add(R.drawable.msg_sticker);
+                        icons.add(R.drawable.miugram_settings_sticker);
                     } else {
                         items.add(LocaleController.getString(R.string.AddToStickers));
                         options.add(OPTION_ADD_TO_STICKERS_OR_MASKS);
-                        icons.add(R.drawable.msg_sticker);
+                        icons.add(R.drawable.miugram_settings_sticker);
                         TLRPC.Document document = selectedObject.getDocument();
                         if (!getMediaDataController().isStickerInFavorites(document)) {
                             if (getMediaDataController().canAddStickerToFavorites()) {
@@ -46955,7 +46955,7 @@ public class ChatActivity extends BaseFragment implements
                 if (selectedObject != null && !selectedObject.isEphemeral() && selectedObject.contentType == 0 && ((!TextUtils.isEmpty(selectedObject.getMessageTextToTranslate(selectedObjectGroup, null)) && !selectedObject.isAnimatedEmoji() && !selectedObject.isDice()) || (selectedObject.type == MessageObject.TYPE_ARTICLE && selectedObject.messageOwner != null && selectedObject.messageOwner.rich_message != null && !selectedObject.translated))) {
                     items.add(LocaleController.getString(R.string.TranslateMessage));
                     options.add(OPTION_TRANSLATE);
-                    icons.add(R.drawable.msg_translate);
+                    icons.add(R.drawable.miugram_menu_translate);
                 }
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
@@ -47012,12 +47012,12 @@ public class ChatActivity extends BaseFragment implements
                         items.add(LocaleController.getString(R.string.ViewThread));
                     }
                     options.add(OPTION_VIEW_REPLIES_OR_THREAD);
-                    icons.add(R.drawable.msg_viewreplies);
+                    icons.add(R.drawable.miugram_menu_replies);
                 }
                 if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && currentChat != null && currentChat.forum && !isTopic && selectedObject.messageOwner != null && selectedObject.messageOwner.reply_to != null && selectedObject.messageOwner.reply_to.forum_topic) {
                     items.add(LocaleController.getString(R.string.ViewInTopic));
                     options.add(OPTION_VIEW_IN_TOPIC);
-                    icons.add(R.drawable.msg_viewintopic);
+                    icons.add(R.drawable.miugram_menu_topic);
                 }
                 if (type == 4 && !noforwardsOrPaidMedia && !selectedObject.hasRevealedExtendedMedia() && !selectedObject.needDrawBluredPreview()) {
                     if (selectedObject.isVideo()) {
@@ -47057,7 +47057,7 @@ public class ChatActivity extends BaseFragment implements
                 } else if (type == 7) {
                     items.add(LocaleController.getString(R.string.AddToStickers));
                     options.add(OPTION_ADD_TO_STICKERS_OR_MASKS);
-                    icons.add(R.drawable.msg_sticker);
+                    icons.add(R.drawable.miugram_settings_sticker);
                 } else if (type == 8) {
                     long uid = selectedObject.messageOwner.media.user_id;
                     TLRPC.User user = null;

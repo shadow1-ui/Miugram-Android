@@ -182,3 +182,9 @@ for screen in ('ProfileActivity', 'DialogsActivity', 'ChatActivity', 'SettingsAc
     assert 'R.drawable.ic_ab_other' not in text and 'R.drawable.ic_ab_back' not in text, screen
 assert ET.parse(lib / 'drawable/miugram_header_more.xml').getroot().findall('path')
 print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')
+
+# Additional menu glyphs keep their editable sources and 24dp vector shape.
+for name in ('secret', 'translate', 'replies', 'topic', 'premium', 'tag_add', 'tag_edit', 'admins', 'mention'):
+    vector = ET.parse(lib / 'drawable' / f'miugram_menu_{name}.xml').getroot()
+    assert vector.tag == 'vector' and vector.get(ns + 'width') == '24dp' and vector.findall('path'), name
+    assert (root / 'miugram/design-reference/interface/menu-actions' / f'{name}.svg').exists(), name
