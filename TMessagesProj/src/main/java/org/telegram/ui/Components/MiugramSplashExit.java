@@ -37,10 +37,15 @@ public final class MiugramSplashExit {
                 icon.setScaleX(1f + .035f * ease);
                 icon.setScaleY(1f + .035f * ease);
                 icon.setTranslationY(-sparkles.density * 2.5f * ease);
+                // Fade the centred mark before the new screen is revealed.
+                // Otherwise its logo can visibly overlap the welcome logo.
+                float iconFade = Math.max(0f, Math.min(1f, (t - .25f) / .35f));
+                iconFade = iconFade * iconFade * (3f - 2f * iconFade);
+                icon.setAlpha(1f - iconFade);
             }
             sparkles.progress = t;
             sparkles.invalidate();
-            float fade = Math.max(0f, Math.min(1f, (t - .42f) / .58f));
+            float fade = Math.max(0f, Math.min(1f, (t - .60f) / .40f));
             fade = fade * fade * (3f - 2f * fade);
             splash.setAlpha(1f - fade);
         });
