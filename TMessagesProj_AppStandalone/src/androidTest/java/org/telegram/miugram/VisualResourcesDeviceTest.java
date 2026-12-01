@@ -2,12 +2,14 @@ package org.telegram.miugram;
 
 import static org.junit.Assert.*;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.widget.LinearLayout;
 import java.io.File;
@@ -19,6 +21,7 @@ import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.SettingsActivity;
+import org.telegram.ui.Components.ProfileActionsView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
@@ -83,6 +86,54 @@ public class VisualResourcesDeviceTest {
             assertTrue(name + " should draw visible pixels", visible > 60);
             bitmap.recycle();
         }
+    }
+
+    @Test public void notificationTransitionKeepsThemedIcons() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                ProfileActionsView view = new ProfileActionsView(context, AndroidUtilities.dp(80));
+                Class<?> actionClass = Class.forName("org.telegram.ui.Components.ProfileActionsView$Action");
+                java.lang.reflect.Constructor<?> constructor = actionClass.getDeclaredConstructor(ProfileActionsView.class);
+                constructor.setAccessible(true);
+                Object action = constructor.newInstance(view);
+                java.lang.reflect.Method update = ProfileActionsView.class.getDeclaredMethod("updateNotification", actionClass, boolean.class);
+                update.setAccessible(true);
+                java.lang.reflect.Field enabled = ProfileActionsView.class.getDeclaredField("isNotificationsEnabled");
+                enabled.setAccessible(true);
+                java.lang.reflect.Field icon = actionClass.getDeclaredField("drawableFilled");
+                java.lang.reflect.Field previous = actionClass.getDeclaredField("previousNotificationIcon");
+                java.lang.reflect.Field lottie = actionClass.getDeclaredField("drawableAnimated");
+                icon.setAccessible(true);
+                previous.setAccessible(true);
+                lottie.setAccessible(true);
+                enabled.setBoolean(view, true);
+                update.invoke(view, action, false);
+                Drawable oldIcon = (Drawable) icon.get(action);
+                assertNotNull(oldIcon);
+                enabled.setBoolean(view, false);
+                update.invoke(view, action, true);
+                Drawable newIcon = (Drawable) icon.get(action);
+                assertNotNull(newIcon);
+                assertNull("The default Telegram Lottie must not replace our themed bell", lottie.get(action));
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()) {
+                    assertSame("Transition should crossfade the preceding themed icon", oldIcon, previous.get(action));
+                } else {
+                    assertNull("Disabled system animations must be respected", previous.get(action));
+                }
+                Bitmap a = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                oldIcon.setBounds(0, 0, 96, 96);
+                newIcon.setBounds(0, 0, 96, 96);
+                oldIcon.draw(new Canvas(a));
+                newIcon.draw(new Canvas(b));
+                assertFalse("Muted and unmuted icons must remain visibly distinct", a.sameAs(b));
+                a.recycle();
+                b.recycle();
+            } catch (Exception e) {
+                throw new AssertionError("Could not test notification transition", e);
+            }
+        });
     }
 
     @Test public void recordingIconsHaveDistinctVisibleStates() {
