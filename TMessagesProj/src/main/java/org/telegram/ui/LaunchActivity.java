@@ -455,6 +455,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         flagSecureReason.attach();
 
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Keep startup honest: do not hold loading for an animation, and
+            // honour the system setting that disables animations.
+            getSplashScreen().setOnExitAnimationListener(
+                org.telegram.ui.Components.MiugramSplashExit::animate);
+        }
         if (Build.VERSION.SDK_INT >= 24) {
             AndroidUtilities.isInMultiwindow = isInMultiWindowMode();
         }

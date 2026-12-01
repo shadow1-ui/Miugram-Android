@@ -2,12 +2,14 @@ package org.telegram.miugram;
 
 import static org.junit.Assert.*;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.widget.LinearLayout;
 import java.io.File;
@@ -19,6 +21,7 @@ import org.junit.runner.RunWith;
 import org.telegram.ui.LauncherIconController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.SettingsActivity;
+import org.telegram.ui.Components.ProfileActionsView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
@@ -65,7 +68,7 @@ public class VisualResourcesDeviceTest {
 
     @Test public void interfaceVectorsLoadAndTint() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin", "msg_edit", "msg_copy", "msg_share", "msg_delete", "msg_archive", "msg_unarchive", "msg_mute", "msg_unmute", "msg_videocall", "msg_input_attach2", "msg_markread", "settings_account", "settings_chat", "settings_privacy", "settings_sounds", "settings_data", "settings_folders", "settings_devices", "settings_power", "settings_language", "settings_features", "outline_groups_24", "outline_saved_24", "settings_ask", "settings_faq", "settings_policy", "settings_group", "settings_channel", "settings_calls", "settings_invite", "msg_addfolder", "msg_removefolder", "msg_clear", "msg_block", "msg_markunread", "msg_unpin", "msg_customize", "outline_header_lock_24", "outline_fab_story_24", "menu_day_mode_24", "menu_night_mode_24", "outline_header_search", "msg_settings_old", "msg_help", "msg_fave", "msg_unfave", "msg_download", "msg_pinnedlist", "msg_report", "msg_home", "msg_leave", "msg_callback", "msg_openprofile", "msg_addcontact", "msg_discussion", "msg_background", "msg_forward", "msg_message", "msg_select", "msg_calendar2", "msg_zoomin", "msg_zoomout", "msg_video", "msg_gif", "tabs_link_24", "msg_shareout", "msg_close", "msg_arrowright", "msg_arrow_back", "msg_cancel", "msg_add", "msg_remove", "msg_openin", "msg_addphoto", "msg_retry", "msg_user_remove", "msg_channel", "msg_contact_add", "msg_block2", "msg_link", "msg_notifications", "msg_groups"};
+        String[] names = {"msg_search", "msg_calls", "msg_settings", "msg_info", "msg_gallery", "msg_link2", "msg_pin", "msg_edit", "msg_copy", "msg_share", "msg_delete", "msg_archive", "msg_unarchive", "msg_mute", "msg_unmute", "msg_videocall", "msg_input_attach2", "msg_markread", "settings_account", "settings_chat", "settings_privacy", "settings_sounds", "settings_data", "settings_folders", "settings_devices", "settings_power", "settings_language", "settings_features", "outline_groups_24", "outline_saved_24", "settings_ask", "settings_faq", "settings_policy", "settings_group", "settings_channel", "settings_calls", "settings_invite", "msg_addfolder", "msg_removefolder", "msg_clear", "msg_block", "msg_markunread", "msg_unpin", "msg_customize", "outline_header_lock_24", "outline_fab_story_24", "menu_day_mode_24", "menu_night_mode_24", "outline_header_search", "msg_settings_old", "msg_help", "msg_fave", "msg_unfave", "msg_download", "msg_pinnedlist", "msg_report", "msg_home", "msg_leave", "msg_callback", "msg_openprofile", "msg_addcontact", "msg_discussion", "msg_background", "msg_forward", "msg_message", "msg_select", "msg_calendar2", "msg_zoomin", "msg_zoomout", "msg_video", "msg_gif", "tabs_link_24", "msg_shareout", "msg_close", "msg_arrowright", "msg_arrow_back", "msg_cancel", "msg_add", "msg_remove", "msg_openin", "msg_addphoto", "msg_retry", "msg_user_remove", "msg_channel", "msg_contact_add", "msg_block2", "msg_link", "msg_notifications", "msg_groups", "miugram_profile_message", "miugram_profile_mute", "miugram_profile_unmute", "miugram_profile_call", "miugram_profile_gift", "miugram_profile_video", "miugram_profile_member", "miugram_profile_edit", "miugram_profile_settings", "miugram_profile_photo", "miugram_profile_story", "miugram_profile_stop", "miugram_profile_voice", "miugram_settings_sticker", "miugram_header_more"};
         for (String name : names) {
             int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
             assertNotEquals(name, 0, id);
@@ -83,6 +86,54 @@ public class VisualResourcesDeviceTest {
             assertTrue(name + " should draw visible pixels", visible > 60);
             bitmap.recycle();
         }
+    }
+
+    @Test public void notificationTransitionKeepsThemedIcons() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                ProfileActionsView view = new ProfileActionsView(context, AndroidUtilities.dp(80));
+                Class<?> actionClass = Class.forName("org.telegram.ui.Components.ProfileActionsView$Action");
+                java.lang.reflect.Constructor<?> constructor = actionClass.getDeclaredConstructor(ProfileActionsView.class);
+                constructor.setAccessible(true);
+                Object action = constructor.newInstance(view);
+                java.lang.reflect.Method update = ProfileActionsView.class.getDeclaredMethod("updateNotification", actionClass, boolean.class);
+                update.setAccessible(true);
+                java.lang.reflect.Field enabled = ProfileActionsView.class.getDeclaredField("isNotificationsEnabled");
+                enabled.setAccessible(true);
+                java.lang.reflect.Field icon = actionClass.getDeclaredField("drawableFilled");
+                java.lang.reflect.Field previous = actionClass.getDeclaredField("previousNotificationIcon");
+                java.lang.reflect.Field lottie = actionClass.getDeclaredField("drawableAnimated");
+                icon.setAccessible(true);
+                previous.setAccessible(true);
+                lottie.setAccessible(true);
+                enabled.setBoolean(view, true);
+                update.invoke(view, action, false);
+                Drawable oldIcon = (Drawable) icon.get(action);
+                assertNotNull(oldIcon);
+                enabled.setBoolean(view, false);
+                update.invoke(view, action, true);
+                Drawable newIcon = (Drawable) icon.get(action);
+                assertNotNull(newIcon);
+                assertNull("The default Telegram Lottie must not replace our themed bell", lottie.get(action));
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()) {
+                    assertSame("Transition should crossfade the preceding themed icon", oldIcon, previous.get(action));
+                } else {
+                    assertNull("Disabled system animations must be respected", previous.get(action));
+                }
+                Bitmap a = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                oldIcon.setBounds(0, 0, 96, 96);
+                newIcon.setBounds(0, 0, 96, 96);
+                oldIcon.draw(new Canvas(a));
+                newIcon.draw(new Canvas(b));
+                assertFalse("Muted and unmuted icons must remain visibly distinct", a.sameAs(b));
+                a.recycle();
+                b.recycle();
+            } catch (Exception e) {
+                throw new AssertionError("Could not test notification transition", e);
+            }
+        });
     }
 
     @Test public void recordingIconsHaveDistinctVisibleStates() {

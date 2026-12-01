@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.annotation.SuppressLint;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -19,6 +20,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.text.Layout;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -404,6 +406,14 @@ public class ProfileActionsView extends View {
             canvas.scale(action.iconScale, action.iconScale, action.bounds.centerX(), action.bounds.centerY());
         }
         if (!isAnimatingCallAction || action.key != KEY_CALL) {
+            if (action.previousNotificationIcon != null) {
+                final float progress = action.notificationTransition.set(1f);
+                drawActionDrawable(canvas, action.previousNotificationIcon, alpha * (1f - progress));
+                alpha *= progress;
+                if (progress >= 1f) {
+                    action.previousNotificationIcon = null;
+                }
+            }
             final float outlineAlpha = (1f - useFilledWhiteIcon) * alpha;
             final float filledAlpha = useFilledWhiteIcon * alpha;
             if (action.drawableAnimated != null) {
@@ -638,24 +648,13 @@ public class ProfileActionsView extends View {
     }
 
     private void updateNotification(Action notificationAction, boolean animated) {
-        if (animated) {
-            if (isNotificationsEnabled) {
-                notificationAction.setText(getString(ActionButton.NOTIFICATION_MUTE.title));
-                notificationAction.updateDrawable(
-                    R.raw.profile_unmuting,
-                    ActionButton.NOTIFICATION_MUTE.filledIcon,
-                    ActionButton.NOTIFICATION_MUTE.outlineIcon
-                );
-            } else {
-                notificationAction.setText(getString(ActionButton.NOTIFICATION_UNMUTE.title));
-                notificationAction.updateDrawable(
-                    R.raw.profile_muting,
-                    ActionButton.NOTIFICATION_UNMUTE.filledIcon,
-                    ActionButton.NOTIFICATION_UNMUTE.outlineIcon
-                );
-            }
-        } else {
-            notificationAction.update(isNotificationsEnabled ? ActionButton.NOTIFICATION_MUTE : ActionButton.NOTIFICATION_UNMUTE);
+        final Drawable previous = notificationAction.drawableFilled;
+        final boolean animate = animated && previous != null &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled());
+        notificationAction.update(isNotificationsEnabled ? ActionButton.NOTIFICATION_MUTE : ActionButton.NOTIFICATION_UNMUTE);
+        notificationAction.previousNotificationIcon = animate ? previous : null;
+        if (animate) {
+            notificationAction.notificationTransition.set(0f, true);
         }
     }
 
@@ -964,6 +963,8 @@ public class ProfileActionsView extends View {
         private final Rect bounds = new Rect();
         private Drawable drawableFilled;
         private Drawable drawableOutline;
+        private Drawable previousNotificationIcon;
+        private final AnimatedFloat notificationTransition = new AnimatedFloat(ProfileActionsView.this, 0, 220, CubicBezierInterpolator.DEFAULT);
         private RLottieDrawable drawableAnimated;
         private Text text;
         private float textScale = 1.0f;
@@ -976,6 +977,9 @@ public class ProfileActionsView extends View {
         private void checkBounds() {
             if (drawableAnimated != null) {
                 drawableAnimated.setBounds(bounds);
+            }
+            if (previousNotificationIcon != null) {
+                previousNotificationIcon.setBounds(bounds);
             }
             if (drawableFilled != null) {
                 drawableFilled.setBounds(bounds);
@@ -1172,25 +1176,25 @@ public class ProfileActionsView extends View {
     }
 
     public enum ActionButton {
-        MESSAGE(R.string.ProfileActionsMessage, R.drawable.filled_profile_message_24, R.drawable.outline_profile_message_24),
-        NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.filled_profile_mute_24, R.drawable.outline_profile_mute_24),
-        NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.filled_profile_unmute_24, R.drawable.outline_profile_unmute_24),
-        DISCUSS(R.string.ProfileActionsDiscuss, R.drawable.filled_profile_message_24, R.drawable.outline_profile_message_24),
-        GIFT(R.string.ProfileActionsGift, R.drawable.gift, R.drawable.input_gift_s),
-        SHARE(R.string.ProfileActionsShare, R.drawable.action_share, R.drawable.msg_share),
-        CALL(R.string.ProfileActionsCall, R.drawable.filled_profile_call_24, R.drawable.outline_profile_call_24),
-        VIDEO(R.string.ProfileActionsVideo, R.drawable.filled_profile_video_24, R.drawable.outline_profile_video_24),
-        JOIN(R.string.ProfileActionsJoin, R.drawable.filled_profile_member_24, R.drawable.outline_profile_member_24),
-        REPORT(R.string.ProfileActionsReport, R.drawable.report, R.drawable.msg_report),
-        LEAVE(R.string.ProfileActionsLeave, R.drawable.leave, R.drawable.leave),
-        VOICE_CHAT(R.string.ProfileActionsVoiceChat, R.drawable.live_stream, R.drawable.live_stream),
-        STREAM(R.string.ProfileActionsLiveStream, R.drawable.live_stream, R.drawable.live_stream),
-        STORY(R.string.ProfileActionsAddStory, R.drawable.filled_profile_story, R.drawable.outline_profile_story),
-        STOP(R.string.ProfileActionsStop, R.drawable.filled_profile_stop_24, R.drawable.outline_profile_stop_24),
-        SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.filled_profile_photo, R.drawable.outline_profile_photo),
-        EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
-        EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
-        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),;
+        MESSAGE(R.string.ProfileActionsMessage, R.drawable.miugram_profile_message, R.drawable.miugram_profile_message),
+        NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.miugram_profile_unmute, R.drawable.miugram_profile_unmute),
+        NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.miugram_profile_mute, R.drawable.miugram_profile_mute),
+        DISCUSS(R.string.ProfileActionsDiscuss, R.drawable.miugram_profile_message, R.drawable.miugram_profile_message),
+        GIFT(R.string.ProfileActionsGift, R.drawable.miugram_profile_gift, R.drawable.miugram_profile_gift),
+        SHARE(R.string.ProfileActionsShare, R.drawable.msg_share, R.drawable.msg_share),
+        CALL(R.string.ProfileActionsCall, R.drawable.miugram_profile_call, R.drawable.miugram_profile_call),
+        VIDEO(R.string.ProfileActionsVideo, R.drawable.miugram_profile_video, R.drawable.miugram_profile_video),
+        JOIN(R.string.ProfileActionsJoin, R.drawable.miugram_profile_member, R.drawable.miugram_profile_member),
+        REPORT(R.string.ProfileActionsReport, R.drawable.msg_report, R.drawable.msg_report),
+        LEAVE(R.string.ProfileActionsLeave, R.drawable.msg_leave, R.drawable.msg_leave),
+        VOICE_CHAT(R.string.ProfileActionsVoiceChat, R.drawable.miugram_profile_voice, R.drawable.miugram_profile_voice),
+        STREAM(R.string.ProfileActionsLiveStream, R.drawable.miugram_profile_voice, R.drawable.miugram_profile_voice),
+        STORY(R.string.ProfileActionsAddStory, R.drawable.miugram_profile_story, R.drawable.miugram_profile_story),
+        STOP(R.string.ProfileActionsStop, R.drawable.miugram_profile_stop, R.drawable.miugram_profile_stop),
+        SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.miugram_profile_photo, R.drawable.miugram_profile_photo),
+        EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.miugram_profile_edit, R.drawable.miugram_profile_edit),
+        EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.miugram_profile_edit, R.drawable.miugram_profile_edit),
+        SETTINGS(R.string.Settings, R.drawable.miugram_profile_settings, R.drawable.miugram_profile_settings),;
 
         final @StringRes int title;
         final @DrawableRes int filledIcon;

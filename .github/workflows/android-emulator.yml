@@ -116,8 +116,16 @@ jobs:
           test "$package" = "$MIUGRAM_ANDROID_APPLICATION_ID.web"
           "$adb" install -r "$apk"
           "$adb" logcat -c
+          # Capture a cold start on a brand-new, logged-out emulator. This video
+          # is diagnostic only; it contains no account data or login inputs.
+          "$adb" shell screenrecord --time-limit 28 /sdcard/miugram-cold-start.mp4 > "$RUNNER_TEMP/record.log" 2>&1 &
+          record_pid=$!
+          sleep 2
           "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
           sleep 20
+          wait "$record_pid" || true
+          "$adb" pull /sdcard/miugram-cold-start.mp4 "$RUNNER_TEMP/miugram-cold-start.mp4" >/dev/null || true
+          "$adb" shell rm -f /sdcard/miugram-cold-start.mp4
           pid=$("$adb" shell pidof "$package" | tr -d '\r')
           test -n "$pid" || { echo 'Application did not remain running' >&2; exit 1; }
           if "$adb" logcat -d --pid="$pid" -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then
@@ -286,6 +294,7 @@ jobs:
           name: miugram-android-login-preview-not-a-release
           path: |
             ${{ runner.temp }}/miugram-login-preview.png
+            ${{ runner.temp }}/miugram-cold-start.mp4
             ${{ runner.temp }}/miugram-empty-login.png
             ${{ runner.temp }}/login-screen-test.log
             ${{ runner.temp }}/login-diagnostics.log
