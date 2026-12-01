@@ -118,7 +118,7 @@ jobs:
           "$adb" logcat -c
           # Capture a cold start on a brand-new, logged-out emulator. This video
           # is diagnostic only; it contains no account data or login inputs.
-          "$adb" shell screenrecord --time-limit 8 /sdcard/miugram-cold-start.mp4 > "$RUNNER_TEMP/record.log" 2>&1 &
+          "$adb" shell screenrecord --time-limit 28 /sdcard/miugram-cold-start.mp4 > "$RUNNER_TEMP/record.log" 2>&1 &
           record_pid=$!
           sleep 2
           "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
