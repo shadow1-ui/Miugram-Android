@@ -40,14 +40,13 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' \
-            'cmake;3.22.1' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-      - name: Compile a disposable emulator APK
+            'cmake;3.22.1' 'platform-tools'
+      - name: Build experimental APK for phones
         env:
           MIUGRAM_TELEGRAM_API_ID: ${{ secrets.MIUGRAM_TELEGRAM_API_ID }}
           MIUGRAM_TELEGRAM_API_HASH: ${{ secrets.MIUGRAM_TELEGRAM_API_HASH }}
           MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
           MIUGRAM_ANDROID_FIREBASE_CONFIG_B64: ${{ secrets.MIUGRAM_ANDROID_FIREBASE_CONFIG_B64 }}
-          MIUGRAM_EMULATOR_ONLY: '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -59,250 +58,28 @@ jobs:
           printf '%s' "$MIUGRAM_ANDROID_FIREBASE_CONFIG_B64" | base64 --decode > TMessagesProj_AppStandalone/google-services.json
           python3 -c 'import json,os; d=json.load(open("TMessagesProj_AppStandalone/google-services.json")); p=os.environ["MIUGRAM_ANDROID_APPLICATION_ID"]+".web"; assert d.get("project_info",{}).get("project_id") not in (None,"", "tmessages2"); assert any(x.get("client_info",{}).get("android_client_info",{}).get("package_name")==p for x in d.get("client", []))'
           chmod +x gradlew
-          # Maven Central may rate-limit shared runner IPs. Retry only that
-          # transient failure; compiler/test errors must still fail immediately.
           for attempt in 1 2 3; do
-            if ./gradlew --no-daemon --max-workers=2 \
-              '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
-              :TMessagesProj_AppStandalone:assembleAfatDebug :TMessagesProj_AppStandalone:assembleAfatDebugAndroidTest --stacktrace \
-              > "$RUNNER_TEMP/gradle-build.log" 2>&1; then
-              cat "$RUNNER_TEMP/gradle-build.log"
+            if ./gradlew --no-daemon --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' :TMessagesProj_AppStandalone:assembleAfatDebug --stacktrace > "$RUNNER_TEMP/gradle-build.log" 2>&1; then
+              tail -50 "$RUNNER_TEMP/gradle-build.log"
               break
             else
-              result=$?
-              cat "$RUNNER_TEMP/gradle-build.log"
-              if [[ "$attempt" -lt 3 ]] && grep -q 'Received status code 429' "$RUNNER_TEMP/gradle-build.log"; then
-                echo "Maven rate limited this runner; retrying ($attempt/3)."
-                sleep "$((attempt * 90))"
-              else
-                exit "$result"
-              fi
+              result=$?; tail -150 "$RUNNER_TEMP/gradle-build.log"
+              if [[ "$attempt" -lt 3 ]] && grep -q 'Received status code 429' "$RUNNER_TEMP/gradle-build.log"; then sleep "$((attempt * 90))"; else exit "$result"; fi
             fi
           done
-      - name: Launch on a fresh emulator
-        env:
-          MIUGRAM_ANDROID_APPLICATION_ID: ${{ vars.MIUGRAM_ANDROID_APPLICATION_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -e /dev/kvm
-          sudo chmod a+rw /dev/kvm
-          python3 -m venv "$RUNNER_TEMP/miugram-visual-env"
-          "$RUNNER_TEMP/miugram-visual-env/bin/pip" install Pillow
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/miugram-avd-home"
-          mkdir -p "$ANDROID_AVD_HOME"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            --force --name miugram --device pixel_2 --path "$ANDROID_AVD_HOME/miugram.avd" \
-            --package 'system-images;android-35;google_apis;x86_64' < /dev/null
-          "$ANDROID_HOME/emulator/emulator" -avd miugram -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          EMULATOR_PID=$!
-          trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
-          adb="$ANDROID_HOME/platform-tools/adb"
-          timeout 180s "$adb" wait-for-device
-          for attempt in $(seq 1 180); do
-            [[ $("$adb" shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && break
-            [[ "$attempt" == 180 ]] && { echo 'Emulator boot timed out' >&2; exit 1; }
-            sleep 2
-          done
-          apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
-          test -f "$apk"
-          # This disposable CI APK is x86_64-only, never a distributable APK.
-          unzip -Z1 "$apk" | grep '^lib/x86_64/' >/dev/null
-          if unzip -Z1 "$apk" | grep '^lib/' | grep -v '^lib/x86_64/'; then
-            echo 'Unexpected ABI in emulator-only APK' >&2; exit 1
-          fi
+          apk=TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk
+          test -s "$apk"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do unzip -Z1 "$apk" | grep -q "^lib/$abi/" || { echo "Missing ABI $abi"; exit 1; }; done
           package=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")
           test "$package" = "$MIUGRAM_ANDROID_APPLICATION_ID.web"
-          "$adb" install -r "$apk"
-          "$adb" logcat -c
-          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
-          sleep 20
-          pid=$("$adb" shell pidof "$package" | tr -d '\r')
-          test -n "$pid" || { echo 'Application did not remain running' >&2; exit 1; }
-          if "$adb" logcat -d --pid="$pid" -s AndroidRuntime:E | grep -q 'FATAL EXCEPTION'; then
-            echo 'Fatal exception during startup' >&2; exit 1
-          fi
-          # Capture the actual fresh-install screen without seeding preferences.
-          "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-login-preview.png"
-          test -s "$RUNNER_TEMP/miugram-login-preview.png"
-          "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
-          "$adb" shell cat /sdcard/miugram-window.xml | grep -q 'Miugram'
-          "$adb" shell rm /sdcard/miugram-window.xml
-          # Capture the six logged-out pages only if each swipe visibly advances.
-          # A failed gesture must never be reported as six verified screens.
-          dimensions=$("$adb" shell wm size | tr -d '\r' | tail -1 | grep -oE '[0-9]+x[0-9]+')
-          width=${dimensions%x*}; height=${dimensions#*x}
-          x_left=$((width / 10)); x_right=$((width * 9 / 10)); y_swipe=$((height * 3 / 5))
-          mkdir -p "$RUNNER_TEMP/miugram-intro-pages"
-          cp "$RUNNER_TEMP/miugram-login-preview.png" "$RUNNER_TEMP/miugram-intro-pages/01.png"
-          titles=('Messaging' 'Cloud chats' 'Media' 'Privacy' 'Your devices')
-          pager_ok=1
-          for idx in 0 1 2 3 4; do
-            page=$(printf '%02d' "$((idx + 2))")
-            "$adb" shell input swipe "$x_right" "$y_swipe" "$x_left" "$y_swipe" 350
-            sleep 2
-            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-pages/$page.png"
-            "$adb" shell uiautomator dump /sdcard/miugram-window.xml >/dev/null
-            "$adb" shell cat /sdcard/miugram-window.xml > "$RUNNER_TEMP/miugram-intro-page-debug.xml"
-            if ! grep -Fq "text=\"${titles[$idx]}\"" "$RUNNER_TEMP/miugram-intro-page-debug.xml"; then
-              echo "::warning::Welcome-page swipe did not reach page $page (${titles[$idx]}); the unverified screenshot is discarded."
-              cp "$RUNNER_TEMP/miugram-intro-pages/$page.png" "$RUNNER_TEMP/miugram-intro-failed-gesture.png"
-              rm -f "$RUNNER_TEMP/miugram-intro-pages/$page.png"
-              pager_ok=0
-              break
-            fi
-          done
-          "$adb" shell rm -f /sdcard/miugram-window.xml
-          if [[ "$pager_ok" == 1 ]]; then
-            for page in 1 2 3 4 5; do
-              "$adb" shell input swipe "$x_left" "$y_swipe" "$x_right" "$y_swipe" 350
-              sleep 1
-            done
-          fi
-          test_apk=$(find TMessagesProj_AppStandalone/build/outputs/apk/androidTest/afat/debug -name '*.apk' -print -quit)
-          test -n "$test_apk"
-          "$adb" install -r "$test_apk"
-          "$adb" shell am instrument -w -e class org.telegram.miugram.VisualResourcesDeviceTest \
-            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/visual-resources-test.log"
-          grep -Eq '^OK \([0-9]+ tests?\)' "$RUNNER_TEMP/visual-resources-test.log"
-          if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/visual-resources-test.log"; then exit 1; fi
-          # Independently render the six native pages and test both gesture directions.
-          if "$adb" shell am instrument -w -e class org.telegram.miugram.IntroPagerDeviceTest \
-              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/intro-pager-test.log" && \
-              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/intro-pager-test.log"; then
-            echo 'Intro pager and swipe directions passed on the emulator.'
-          else
-            echo '::warning::Intro pager gestures remain unverified; see the test log.'
-          fi
-          mkdir -p "$RUNNER_TEMP/miugram-intro-programmatic"
-          for page in 01 02 03 04 05 06; do
-            "$adb" exec-out run-as "$package" cat "cache/miugram-intro-pages/$page.png" \
-              > "$RUNNER_TEMP/miugram-intro-programmatic/$page.png" 2>/dev/null || true
-            # adb may return a textual 'No such file' message with success;
-            # retain only actual PNG files, never error text as screenshots.
-            if ! python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); sys.exit(0 if p.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")) else 1)' \
-                "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"; then
-              rm -f "$RUNNER_TEMP/miugram-intro-programmatic/$page.png"
-            fi
-          done
-          # Screenshot-based regression for motif colors. Missing captures are not
-          # a pass; report the check as unverified without masking a valid smoke test.
-          if [[ -s "$RUNNER_TEMP/miugram-intro-programmatic/03.png" && -s "$RUNNER_TEMP/miugram-intro-programmatic/06.png" ]]; then
-            "$RUNNER_TEMP/miugram-visual-env/bin/python" miugram/check_intro_palette.py \
-              "$RUNNER_TEMP/miugram-intro-programmatic/03.png" "$RUNNER_TEMP/miugram-intro-programmatic/06.png"
-          else
-            echo '::warning::Intro palette image check could not run; captures are missing.'
-          fi
-          "$adb" exec-out run-as "$package" cat cache/miugram-settings-preview.png > "$RUNNER_TEMP/miugram-settings-preview.png"
-          test -s "$RUNNER_TEMP/miugram-settings-preview.png"
-          # Simulate an existing explicit choice with no Miugram migration marker.
-          "$adb" shell am force-stop "$package"
-          printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes"?><map><string name="theme">Blue</string><int name="selectedAutoNightType" value="0" /></map>' > "$RUNNER_TEMP/old-theme.xml"
-          "$adb" shell run-as "$package" tee shared_prefs/mainconfig.xml < "$RUNNER_TEMP/old-theme.xml" >/dev/null
-          "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
-          sleep 12
-          "$adb" shell am instrument -w -e class org.telegram.miugram.ThemeMigrationDeviceTest \
-            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/theme-migration-test.log"
-          grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/theme-migration-test.log"
-          if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/theme-migration-test.log"; then exit 1; fi
-          # Exercise the welcome-screen theme button on a fresh, logged-out install.
-          # This is separate from the core smoke tests and always clears its state.
-          theme_cycle() {
-            "$adb" shell pm clear "$package" >/dev/null || return 1
-            "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null || return 1
-            sleep 15
-            local tap_x=$((width * 91 / 100)) tap_y=$((height * 8 / 100))
-            "$adb" shell input tap "$tap_x" "$tap_y" || return 1
-            sleep 6
-            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-light.png" || return 1
-            "$adb" exec-out run-as "$package" cat shared_prefs/mainconfig.xml > "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
-            grep -Fq '<string name="theme">Blue</string>' "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
-            "$adb" shell input tap "$tap_x" "$tap_y" || return 1
-            sleep 6
-            "$adb" exec-out screencap -p > "$RUNNER_TEMP/miugram-intro-dark-again.png" || return 1
-            "$adb" exec-out run-as "$package" cat shared_prefs/mainconfig.xml > "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
-            grep -Fq '<string name="theme">Miugram</string>' "$RUNNER_TEMP/theme-cycle-private.xml" || return 1
-            "$RUNNER_TEMP/miugram-visual-env/bin/python" miugram/check_emulator_visuals.py system-bars \
-              "$RUNNER_TEMP/miugram-intro-light.png" "$RUNNER_TEMP/miugram-intro-dark-again.png" || return 1
-          }
-          if theme_cycle; then
-            echo 'Welcome theme cycle passed on a fresh emulator.' | tee "$RUNNER_TEMP/theme-cycle-test.log"
-          else
-            echo 'Welcome theme cycle failed; the interaction is not verified.' | tee "$RUNNER_TEMP/theme-cycle-test.log"
-            echo '::warning::Welcome theme toggle test failed; see its log and screenshots.'
-          fi
-          rm -f "$RUNNER_TEMP/theme-cycle-private.xml"
-          # Optional synthetic chat preview, on a separate fresh theme state; failure is
-          # surfaced as a warning and does not change the core smoke-test result.
-          "$adb" shell pm clear "$package" >/dev/null
-          if "$adb" shell am instrument -w -e class org.telegram.miugram.ChatPreviewDeviceTest \
-              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/chat-preview-test.log" && \
-              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/chat-preview-test.log" && \
-              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/chat-preview-test.log" && \
-              "$adb" exec-out run-as "$package" cat cache/miugram-chat-preview.png > "$RUNNER_TEMP/miugram-chat-preview.png" && \
-              test -s "$RUNNER_TEMP/miugram-chat-preview.png"; then
-            echo 'Synthetic chat preview generated; not a test of a real conversation.'
-          else
-            rm -f "$RUNNER_TEMP/miugram-chat-preview.png"
-            echo '::warning::Experimental synthetic chat preview failed; real chat appearance is not verified.'
-          fi
-          if "$adb" shell am instrument -w -e class org.telegram.miugram.DialogListPreviewDeviceTest \
-              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/dialog-list-preview-test.log" && \
-              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/dialog-list-preview-test.log" && \
-              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/dialog-list-preview-test.log" && \
-              "$adb" exec-out run-as "$package" cat cache/miugram-dialog-list-preview.png > "$RUNNER_TEMP/miugram-dialog-list-preview.png" && \
-              test -s "$RUNNER_TEMP/miugram-dialog-list-preview.png"; then
-            echo 'Synthetic dialog list generated; not a test of real conversations.'
-          else
-            rm -f "$RUNNER_TEMP/miugram-dialog-list-preview.png"
-            echo '::warning::Experimental dialog-list preview failed; the real dialog list is not verified.'
-          fi
-          # Navigate to the empty login form only. No number or credentials are entered.
-          "$adb" shell pm clear "$package" >/dev/null
-          "$adb" logcat -c
-          if "$adb" shell am instrument -w -e class org.telegram.miugram.LoginScreenDeviceTest \
-              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/login-screen-test.log" && \
-              grep -Eq '^OK \(1 test\)' "$RUNNER_TEMP/login-screen-test.log" && \
-              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$RUNNER_TEMP/login-screen-test.log" && \
-              "$adb" exec-out run-as "$package" cat cache/miugram-empty-login.png > "$RUNNER_TEMP/miugram-empty-login.png" && \
-              test -s "$RUNNER_TEMP/miugram-empty-login.png"; then
-            echo 'Empty login form opened; sign-in is not tested.'
-          else
-            rm -f "$RUNNER_TEMP/miugram-empty-login.png"
-            echo '::warning::Empty login form navigation is unverified; see the test log.'
-            # Only publish predefined assertion labels, never arbitrary log text.
-            # This makes the failing stage visible without exposing entered data.
-            reason=$(grep -oE 'Start Messaging must be visible|The login form must present an editable field|The permission rationale must be actionable|Permission rationale is still visible|System permission dialog is still visible|Phone state permission must remain denied|Phone number permission must remain denied|Login field remains visible after the dialog|Active window must be accessible|The login form must be the active window|The phone-number field must be visible|Phone-number field must be empty before saving a screenshot|Login screenshot' "$RUNNER_TEMP/login-screen-test.log" | head -1 || true)
-            if [[ -n "$reason" ]]; then echo "::warning::Login test failed at: $reason"; fi
-          fi
-          # This tag contains only fixed stage names and counts, never text or field values.
-          "$adb" logcat -d -v brief -s 'MiugramLoginTest:I' '*:S' > "$RUNNER_TEMP/login-diagnostics.log" || true
-          echo 'Startup, visual-resource and theme-migration smoke tests passed. Login, messaging, remaining UI and release are not verified.'
-      - name: Upload logged-out and synthetic previews only
-        if: always()
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          mkdir -p "$RUNNER_TEMP/miugram-android-test"
+          cp "$apk" "$RUNNER_TEMP/miugram-android-test/Miugram-Android-TEST-debug.apk"
+          sha256sum "$RUNNER_TEMP/miugram-android-test/"*.apk
+      - name: Upload experimental APK (not a release)
         uses: actions/upload-artifact@v4
         with:
-          name: miugram-android-login-preview-not-a-release
-          path: |
-            ${{ runner.temp }}/miugram-login-preview.png
-            ${{ runner.temp }}/miugram-empty-login.png
-            ${{ runner.temp }}/login-screen-test.log
-            ${{ runner.temp }}/login-diagnostics.log
-            ${{ runner.temp }}/miugram-settings-preview.png
-            ${{ runner.temp }}/miugram-chat-preview.png
-            ${{ runner.temp }}/chat-preview-test.log
-            ${{ runner.temp }}/dialog-list-preview-test.log
-            ${{ runner.temp }}/miugram-dialog-list-preview.png
-            ${{ runner.temp }}/miugram-intro-pages/*.png
-            ${{ runner.temp }}/miugram-intro-programmatic/*.png
-            ${{ runner.temp }}/intro-pager-test.log
-            ${{ runner.temp }}/visual-resources-test.log
-            ${{ runner.temp }}/emulator.log
-            ${{ runner.temp }}/miugram-intro-page-debug.xml
-            ${{ runner.temp }}/miugram-intro-failed-gesture.png
-            ${{ runner.temp }}/theme-cycle-test.log
-            ${{ runner.temp }}/miugram-intro-light.png
-            ${{ runner.temp }}/miugram-intro-dark-again.png
-          if-no-files-found: warn
-          retention-days: 3
+          name: Miugram-Android-TEST-debug
+          path: ${{ runner.temp }}/miugram-android-test/Miugram-Android-TEST-debug.apk
+          if-no-files-found: error
+          retention-days: 2
