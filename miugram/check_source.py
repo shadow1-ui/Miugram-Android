@@ -155,4 +155,10 @@ for path in lib.glob('values*/strings.xml'):
     xml = ET.parse(path).getroot()
     for entry in xml.findall("string[@name='AppName']"):
         assert entry.text == 'Miugram', path
+# These real ProfileActivity settings and search icons should not silently fall
+# back to the old bitmap family after an upstream merge.
+profile = (root / 'TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java').read_text()
+for old in ('data','discussion','battery','secret','sticker','language','help','devices','folder','policy','notifications','ask_question'):
+    assert f'R.drawable.msg2_{old}' not in profile, old
+assert ET.parse(lib / 'drawable/miugram_settings_sticker.xml').getroot().findall('path')
 print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')
