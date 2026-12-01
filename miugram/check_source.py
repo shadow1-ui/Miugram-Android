@@ -156,7 +156,7 @@ for path in lib.glob('values*/strings.xml'):
     for entry in xml.findall("string[@name='AppName']"):
         assert entry.text == 'Miugram', path
 # Profile-specific icons must remain renderable vectors with their original art.
-profile_actions = ('message', 'mute', 'unmute', 'call', 'gift', 'video', 'member', 'edit', 'settings', 'photo', 'story', 'stop')
+profile_actions = ('message', 'mute', 'unmute', 'call', 'gift', 'video', 'member', 'edit', 'settings', 'photo', 'story', 'stop', 'voice')
 for name in profile_actions:
     vector = ET.parse(lib / 'drawable' / f'miugram_profile_{name}.xml').getroot()
     assert vector.tag == 'vector' and vector.get(ns + 'width') == '24dp' and vector.findall('path'), name
