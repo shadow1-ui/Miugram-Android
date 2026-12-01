@@ -455,6 +455,25 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         flagSecureReason.attach();
 
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Let Android display the real launch state; animate only its exit,
+            // without delaying data loading or navigation. Respect system-wide
+            // disabled animations and avoid retaining the splash view.
+            getSplashScreen().setOnExitAnimationListener(splash -> {
+                if (!ValueAnimator.areAnimatorsEnabled()) {
+                    splash.remove();
+                    return;
+                }
+                View icon = splash.getIconView();
+                if (icon != null) {
+                    icon.animate().scaleX(1.045f).scaleY(1.045f)
+                        .setDuration(240).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+                }
+                splash.animate().alpha(0f).setDuration(240)
+                    .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                    .withEndAction(splash::remove).start();
+            });
+        }
         if (Build.VERSION.SDK_INT >= 24) {
             AndroidUtilities.isInMultiwindow = isInMultiWindowMode();
         }

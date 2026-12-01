@@ -155,4 +155,17 @@ for path in lib.glob('values*/strings.xml'):
     xml = ET.parse(path).getroot()
     for entry in xml.findall("string[@name='AppName']"):
         assert entry.text == 'Miugram', path
+# Profile-specific icons must remain renderable vectors with their original art.
+profile_actions = ('message', 'mute', 'unmute', 'call', 'gift', 'video', 'member', 'edit', 'settings', 'photo', 'story', 'stop')
+for name in profile_actions:
+    vector = ET.parse(lib / 'drawable' / f'miugram_profile_{name}.xml').getroot()
+    assert vector.tag == 'vector' and vector.get(ns + 'width') == '24dp' and vector.findall('path'), name
+    assert (root / 'miugram/design-reference/interface/profile-actions' / f'{name}.svg').exists(), name
+# Mute is an action label: the icon reflects the CURRENT notification state.
+profile = (root / 'TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java').read_text()
+assert 'NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.miugram_profile_unmute' in profile
+assert 'NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.miugram_profile_mute' in profile
+for path in (lib / 'values-v31/styles.xml', lib / 'values-night/styles.xml'):
+    text = path.read_text()
+    assert '@drawable/miugram_splash_icon' in text and '#211f25' in text
 print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')

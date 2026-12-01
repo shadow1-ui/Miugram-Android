@@ -1172,25 +1172,25 @@ public class ProfileActionsView extends View {
     }
 
     public enum ActionButton {
-        MESSAGE(R.string.ProfileActionsMessage, R.drawable.filled_profile_message_24, R.drawable.outline_profile_message_24),
-        NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.filled_profile_mute_24, R.drawable.outline_profile_mute_24),
-        NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.filled_profile_unmute_24, R.drawable.outline_profile_unmute_24),
-        DISCUSS(R.string.ProfileActionsDiscuss, R.drawable.filled_profile_message_24, R.drawable.outline_profile_message_24),
-        GIFT(R.string.ProfileActionsGift, R.drawable.gift, R.drawable.input_gift_s),
+        MESSAGE(R.string.ProfileActionsMessage, R.drawable.miugram_profile_message, R.drawable.miugram_profile_message),
+        NOTIFICATION_MUTE(R.string.ProfileButtonMute, R.drawable.miugram_profile_unmute, R.drawable.miugram_profile_unmute),
+        NOTIFICATION_UNMUTE(R.string.ProfileButtonUnmute, R.drawable.miugram_profile_mute, R.drawable.miugram_profile_mute),
+        DISCUSS(R.string.ProfileActionsDiscuss, R.drawable.miugram_profile_message, R.drawable.miugram_profile_message),
+        GIFT(R.string.ProfileActionsGift, R.drawable.miugram_profile_gift, R.drawable.miugram_profile_gift),
         SHARE(R.string.ProfileActionsShare, R.drawable.action_share, R.drawable.msg_share),
-        CALL(R.string.ProfileActionsCall, R.drawable.filled_profile_call_24, R.drawable.outline_profile_call_24),
-        VIDEO(R.string.ProfileActionsVideo, R.drawable.filled_profile_video_24, R.drawable.outline_profile_video_24),
-        JOIN(R.string.ProfileActionsJoin, R.drawable.filled_profile_member_24, R.drawable.outline_profile_member_24),
+        CALL(R.string.ProfileActionsCall, R.drawable.miugram_profile_call, R.drawable.miugram_profile_call),
+        VIDEO(R.string.ProfileActionsVideo, R.drawable.miugram_profile_video, R.drawable.miugram_profile_video),
+        JOIN(R.string.ProfileActionsJoin, R.drawable.miugram_profile_member, R.drawable.miugram_profile_member),
         REPORT(R.string.ProfileActionsReport, R.drawable.report, R.drawable.msg_report),
         LEAVE(R.string.ProfileActionsLeave, R.drawable.leave, R.drawable.leave),
         VOICE_CHAT(R.string.ProfileActionsVoiceChat, R.drawable.live_stream, R.drawable.live_stream),
         STREAM(R.string.ProfileActionsLiveStream, R.drawable.live_stream, R.drawable.live_stream),
-        STORY(R.string.ProfileActionsAddStory, R.drawable.filled_profile_story, R.drawable.outline_profile_story),
-        STOP(R.string.ProfileActionsStop, R.drawable.filled_profile_stop_24, R.drawable.outline_profile_stop_24),
-        SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.filled_profile_photo, R.drawable.outline_profile_photo),
-        EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
-        EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
-        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),;
+        STORY(R.string.ProfileActionsAddStory, R.drawable.miugram_profile_story, R.drawable.miugram_profile_story),
+        STOP(R.string.ProfileActionsStop, R.drawable.miugram_profile_stop, R.drawable.miugram_profile_stop),
+        SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.miugram_profile_photo, R.drawable.miugram_profile_photo),
+        EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.miugram_profile_edit, R.drawable.miugram_profile_edit),
+        EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.miugram_profile_edit, R.drawable.miugram_profile_edit),
+        SETTINGS(R.string.Settings, R.drawable.miugram_profile_settings, R.drawable.miugram_profile_settings),;
 
         final @StringRes int title;
         final @DrawableRes int filledIcon;
