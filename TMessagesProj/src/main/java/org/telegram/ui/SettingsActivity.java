@@ -260,7 +260,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
         };
 
-        simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setBackButtonImage(R.drawable.msg_arrow_back);
         leftButtonIsBack = true; // the view may be rebuilt (theme, language): checkUi_menuItems swaps it to QR again
         simpleActionBar.setTitle(getString(R.string.Settings));
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -308,7 +308,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
         searchItem.setSearchFieldHint(getString(R.string.Search));
 
-        otherItem = menu.addItem(1, R.drawable.ic_ab_other);
+        otherItem = menu.addItem(1, R.drawable.miugram_header_more);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
 
@@ -1786,7 +1786,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final boolean back = simpleActionBar.isSearchFieldVisible();
         if (back != leftButtonIsBack) {
             leftButtonIsBack = back;
-            simpleActionBar.setBackButtonImageAnimated(back ? R.drawable.ic_ab_back : R.drawable.outline_header_qr_24);
+            simpleActionBar.setBackButtonImageAnimated(back ? R.drawable.msg_arrow_back : R.drawable.outline_header_qr_24);
             simpleActionBar.setBackButtonContentDescription(getString(back ? R.string.AccDescrGoBack : R.string.QrCode));
         }
     }

@@ -4262,7 +4262,7 @@ public class ChatActivity extends BaseFragment implements
 
 
         otherIcon = new ComposeDrawable(
-            context.getResources().getDrawable(R.drawable.ic_ab_other).mutate(),
+            context.getResources().getDrawable(R.drawable.miugram_header_more).mutate(),
             context.getResources().getDrawable(R.drawable.mini_attach).mutate()
         );
         otherIcon.setIconTranslate(-dp(6), dp(6.66f));
@@ -45746,7 +45746,7 @@ public class ChatActivity extends BaseFragment implements
                 getParentActivity().startActivity(intent);
             };
             ItemOptions subOptions = options.makeSwipeback();
-            subOptions.add(R.drawable.ic_ab_back, getString(R.string.Back), options::closeSwipeback);
+            subOptions.add(R.drawable.msg_arrow_back, getString(R.string.Back), options::closeSwipeback);
             subOptions.addGap();
             subOptions.add(R.drawable.msg_addbot, getString(R.string.CreateNewContact), () -> {
                 options.dismiss();

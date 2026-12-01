@@ -174,4 +174,9 @@ profile = (root / 'TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.j
 for old in ('data','discussion','battery','secret','sticker','language','help','devices','folder','policy','notifications','ask_question'):
     assert f'R.drawable.msg2_{old}' not in profile, old
 assert ET.parse(lib / 'drawable/miugram_settings_sticker.xml').getroot().findall('path')
+# Main surfaces share one recognisable overflow and back icon.
+for screen in ('ProfileActivity', 'DialogsActivity', 'ChatActivity', 'SettingsActivity'):
+    text = (root / f'TMessagesProj/src/main/java/org/telegram/ui/{screen}.java').read_text()
+    assert 'R.drawable.ic_ab_other' not in text and 'R.drawable.ic_ab_back' not in text, screen
+assert ET.parse(lib / 'drawable/miugram_header_more.xml').getroot().findall('path')
 print('Reference images, XML, icon resources, branding, and basic theme contrast: OK (this is not a build).')
